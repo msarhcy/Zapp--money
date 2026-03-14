@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff } from "lucide-react";
+import { useWallet } from "@/lib/store";
+import TransactionItem from "@/components/TransactionItem";
+import BottomSheet from "@/components/BottomSheet";
+import ZappButton from "@/components/ZappButton";
+
+const actions = [
+  { icon: Zap, label: "Airtime", path: "/buy?tab=airtime", color: "text-secondary" },
+  { icon: Lightbulb, label: "Electricity", path: "/buy?tab=electricity", color: "text-accent" },
+  { icon: Gift, label: "Vouchers", path: "/vouchers", color: "text-primary" },
+  { icon: Send, label: "Send", path: "#", color: "text-muted-foreground" },
+];
+
+export default function Home() {
+  const navigate = useNavigate();
+  const wallet = useWallet();
+  const [showBalance, setShowBalance] = useState(true);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [topUpAmount, setTopUpAmount] = useState("");
+
+  const handleTopUp = () => {
+    const amount = parseFloat(topUpAmount);
+    if (amount > 0) {
+      wallet.topUp(amount);
+      setTopUpOpen(false);
+      setTopUpAmount("");
+    }
+  };
+
+  return (
+    <div className="min-h-screen pb-24 px-5 pt-12">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <p className="text-sm text-muted-foreground">welcome back</p>
+          <h1 className="text-xl font-bold tracking-tight">@celumusa</h1>
+        </div>
+        <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+          <span className="text-sm font-bold text-primary">C</span>
+        </div>
+      </div>
+
+      {/* Balance Card */}
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="glass-card rounded-2xl p-6 mb-6"
+      >
+        <div className="flex items-center justify-between mb-1">
+          <p className="text-xs text-muted-foreground uppercase tracking-widest">wallet balance</p>
+          <button onClick={() => setShowBalance(!showBalance)} className="text-muted-foreground">
+            {showBalance ? <Eye size={16} /> : <EyeOff size={16} />}
+          </button>
+        </div>
+        <p className="text-4xl font-extrabold tabular-nums tracking-tight mb-4">
+          {showBalance ? `R ${wallet.balance.toLocaleString("en-ZA", { minimumFractionDigits: 2 })}` : "R ••••••"}
+        </p>
+        <button
+          onClick={() => setTopUpOpen(true)}
+          className="flex items-center gap-2 text-sm font-semibold text-primary"
+        >
+          <Plus size={16} /> Top Up Wallet
+        </button>
+      </motion.div>
+
+      {/* Action Grid */}
+      <div className="grid grid-cols-4 gap-3 mb-8">
+        {actions.map((action, i) => (
+          <motion.button
+            key={action.label}
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: i * 0.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => action.path !== "#" && navigate(action.path)}
+            className="flex flex-col items-center gap-2 py-4 rounded-2xl glass-card"
+          >
+            <action.icon size={22} className={action.color} />
+            <span className="text-[11px] font-semibold">{action.label}</span>
+          </motion.button>
+        ))}
+      </div>
+
+      {/* Transactions */}
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">recent</h2>
+        <button onClick={() => navigate("/activity")} className="text-xs text-primary font-semibold">
+          see all
+        </button>
+      </div>
+      <div className="glass-card rounded-2xl px-4 divide-y divide-foreground/5">
+        {wallet.transactions.slice(0, 4).map((tx) => (
+          <TransactionItem key={tx.id} tx={tx} />
+        ))}
+      </div>
+
+      {/* Top Up Sheet */}
+      <BottomSheet open={topUpOpen} onClose={() => setTopUpOpen(false)} title="Top Up Wallet">
+        <div className="space-y-4 mt-4">
+          <div className="grid grid-cols-3 gap-2">
+            {[100, 200, 500].map((amt) => (
+              <button
+                key={amt}
+                onClick={() => setTopUpAmount(String(amt))}
+                className={`h-12 rounded-lg font-bold text-sm transition-all ${
+                  topUpAmount === String(amt) ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"
+                }`}
+              >
+                R{amt}
+              </button>
+            ))}
+          </div>
+          <input
+            type="number"
+            value={topUpAmount}
+            onChange={(e) => setTopUpAmount(e.target.value)}
+            placeholder="Enter custom amount"
+            className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
+          />
+          <ZappButton onClick={handleTopUp} disabled={!topUpAmount || parseFloat(topUpAmount) <= 0}>
+            Top Up R{topUpAmount || "0"}
+          </ZappButton>
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}
