@@ -9,6 +9,7 @@ import BottomNav from "@/components/BottomNav";
 import Home from "@/pages/Home";
 import Buy from "@/pages/Buy";
 import Vouchers from "@/pages/Vouchers";
+import Earn from "@/pages/Earn";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Login from "@/pages/Login";
@@ -47,6 +48,7 @@ function AppRoutes() {
         <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/buy" element={<ProtectedRoute><Buy /></ProtectedRoute>} />
         <Route path="/vouchers" element={<ProtectedRoute><Vouchers /></ProtectedRoute>} />
+        <Route path="/earn" element={<ProtectedRoute><Earn /></ProtectedRoute>} />
         <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />

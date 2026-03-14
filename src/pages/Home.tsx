@@ -1,25 +1,28 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff } from "lucide-react";
-import { useWallet, useProfile } from "@/lib/store";
+import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Coins } from "lucide-react";
+import { useWallet, useProfile, useCoinWallet } from "@/lib/store";
 import TransactionItem from "@/components/TransactionItem";
 import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
+import SendMoneySheet from "@/components/SendMoneySheet";
 
 const actions = [
   { icon: Zap, label: "Airtime", path: "/buy?tab=airtime", color: "text-secondary" },
   { icon: Lightbulb, label: "Electricity", path: "/buy?tab=electricity", color: "text-accent" },
   { icon: Gift, label: "Vouchers", path: "/vouchers", color: "text-primary" },
-  { icon: Send, label: "Send", path: "#", color: "text-muted-foreground" },
+  { icon: Send, label: "Send", path: "#send", color: "text-secondary" },
 ];
 
 export default function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const profile = useProfile();
+  const { coinBalance } = useCoinWallet();
   const [showBalance, setShowBalance] = useState(true);
   const [topUpOpen, setTopUpOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState("");
 
   const handleTopUp = async () => {
@@ -28,6 +31,14 @@ export default function Home() {
       await wallet.topUp(amount);
       setTopUpOpen(false);
       setTopUpAmount("");
+    }
+  };
+
+  const handleAction = (path: string) => {
+    if (path === "#send") {
+      setSendOpen(true);
+    } else {
+      navigate(path);
     }
   };
 
@@ -51,7 +62,7 @@ export default function Home() {
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="glass-card rounded-2xl p-6 mb-6"
+        className="glass-card rounded-2xl p-6 mb-3"
       >
         <div className="flex items-center justify-between mb-1">
           <p className="text-xs text-muted-foreground uppercase tracking-widest">wallet balance</p>
@@ -70,6 +81,21 @@ export default function Home() {
         </button>
       </motion.div>
 
+      {/* ZappCoin mini card */}
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 0.05 }}
+        className="glass-card rounded-2xl p-4 mb-6 flex items-center justify-between cursor-pointer"
+        onClick={() => navigate("/earn")}
+      >
+        <div className="flex items-center gap-2">
+          <Coins size={18} className="text-accent" />
+          <span className="text-sm font-semibold">{coinBalance.toLocaleString()} ZappCoins</span>
+        </div>
+        <span className="text-xs text-muted-foreground">≈ R{(coinBalance / 100).toFixed(2)}</span>
+      </motion.div>
+
       {/* Action Grid */}
       <div className="grid grid-cols-4 gap-3 mb-8">
         {actions.map((action, i) => (
@@ -79,7 +105,7 @@ export default function Home() {
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: i * 0.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => action.path !== "#" && navigate(action.path)}
+            onClick={() => handleAction(action.path)}
             className="flex flex-col items-center gap-2 py-4 rounded-2xl glass-card"
           >
             <action.icon size={22} className={action.color} />
@@ -133,6 +159,9 @@ export default function Home() {
           </ZappButton>
         </div>
       </BottomSheet>
+
+      {/* Send Money Sheet */}
+      <SendMoneySheet open={sendOpen} onClose={() => setSendOpen(false)} />
     </div>
   );
 }

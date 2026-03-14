@@ -1,11 +1,11 @@
-import { Home, ShoppingBag, Gift, Clock, User } from "lucide-react";
+import { Home, ShoppingBag, Coins, Clock, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 const tabs = [
   { path: "/", icon: Home, label: "Home" },
   { path: "/buy", icon: ShoppingBag, label: "Buy" },
-  { path: "/vouchers", icon: Gift, label: "Vouchers" },
+  { path: "/earn", icon: Coins, label: "Earn" },
   { path: "/activity", icon: Clock, label: "Activity" },
   { path: "/profile", icon: User, label: "Profile" },
 ];

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ShoppingCart, Gamepad2, Tv, Check } from "lucide-react";
+import { ShoppingCart, Gamepad2, Tv, Check, Dices } from "lucide-react";
 import { useWallet } from "@/lib/store";
 import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
@@ -9,6 +9,7 @@ const categories = [
   { id: "shopping", label: "Shopping", icon: ShoppingCart },
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
   { id: "entertainment", label: "Entertainment", icon: Tv },
+  { id: "betting", label: "Betting", icon: Dices },
 ];
 
 interface Voucher {
@@ -24,8 +25,12 @@ const vouchers: Voucher[] = [
   { brand: "Checkers", category: "shopping", amounts: [50, 100, 200], color: "bg-green-500/20 text-green-400" },
   { brand: "Steam", category: "gaming", amounts: [100, 200, 500], color: "bg-indigo-500/20 text-indigo-400" },
   { brand: "Xbox", category: "gaming", amounts: [100, 300, 500], color: "bg-emerald-500/20 text-emerald-400" },
+  { brand: "PlayStation", category: "gaming", amounts: [100, 250, 500], color: "bg-blue-600/20 text-blue-400" },
   { brand: "Netflix", category: "entertainment", amounts: [99, 199, 299], color: "bg-red-600/20 text-red-400" },
   { brand: "Spotify", category: "entertainment", amounts: [60, 90, 120], color: "bg-green-600/20 text-green-400" },
+  { brand: "Betway", category: "betting", amounts: [50, 100, 200], color: "bg-yellow-500/20 text-yellow-400" },
+  { brand: "Hollywoodbets", category: "betting", amounts: [50, 100, 250], color: "bg-purple-500/20 text-purple-400" },
+  { brand: "Supabets", category: "betting", amounts: [25, 50, 100], color: "bg-orange-500/20 text-orange-400" },
 ];
 
 export default function Vouchers() {
