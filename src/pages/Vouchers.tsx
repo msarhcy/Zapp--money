@@ -41,10 +41,14 @@ export default function Vouchers() {
   const handleBuy = async () => {
     if (!selected || !amount) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    wallet.addTransaction({ type: "voucher", description: `${selected.brand} Voucher`, amount: -amount });
-    setLoading(false);
-    setSuccess(true);
+    try {
+      await wallet.addTransaction({ type: "voucher", description: `${selected.brand} Voucher`, amount });
+      setSuccess(true);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const closeSheet = () => {
@@ -56,45 +60,28 @@ export default function Vouchers() {
   return (
     <div className="min-h-screen pb-24 px-5 pt-12">
       <h1 className="text-xl font-bold tracking-tight mb-6">vouchers</h1>
-
-      {/* Categories */}
       <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar">
         {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setActiveCategory(cat.id)}
+          <button key={cat.id} onClick={() => setActiveCategory(cat.id)}
             className={`flex items-center gap-1.5 px-4 h-10 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${
               activeCategory === cat.id ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground"
-            }`}
-          >
-            <cat.icon size={14} />
-            {cat.label}
+            }`}>
+            <cat.icon size={14} />{cat.label}
           </button>
         ))}
       </div>
-
-      {/* Voucher Grid */}
       <div className="grid grid-cols-2 gap-3">
         {filtered.map((v, i) => (
-          <motion.button
-            key={v.brand}
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: i * 0.05 }}
-            whileTap={{ scale: 0.95 }}
+          <motion.button key={v.brand} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: i * 0.05 }} whileTap={{ scale: 0.95 }}
             onClick={() => { setSelected(v); setAmount(v.amounts[0]); }}
-            className="glass-card rounded-2xl p-5 text-left"
-          >
-            <div className={`w-10 h-10 rounded-xl ${v.color} flex items-center justify-center mb-3 font-bold text-sm`}>
-              {v.brand[0]}
-            </div>
+            className="glass-card rounded-2xl p-5 text-left">
+            <div className={`w-10 h-10 rounded-xl ${v.color} flex items-center justify-center mb-3 font-bold text-sm`}>{v.brand[0]}</div>
             <p className="font-bold text-sm">{v.brand}</p>
             <p className="text-xs text-muted-foreground mt-0.5">from R{v.amounts[0]}</p>
           </motion.button>
         ))}
       </div>
-
-      {/* Purchase Sheet */}
       <BottomSheet open={!!selected} onClose={closeSheet} title={selected?.brand || ""}>
         {success ? (
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-8">
@@ -109,20 +96,13 @@ export default function Vouchers() {
           <div className="space-y-4 mt-4">
             <div className="grid grid-cols-3 gap-2">
               {selected?.amounts.map((a) => (
-                <button
-                  key={a}
-                  onClick={() => setAmount(a)}
+                <button key={a} onClick={() => setAmount(a)}
                   className={`h-12 rounded-lg font-bold text-sm transition-all ${
                     amount === a ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"
-                  }`}
-                >
-                  R{a}
-                </button>
+                  }`}>R{a}</button>
               ))}
             </div>
-            <ZappButton onClick={handleBuy} loading={loading}>
-              Buy R{amount} Voucher
-            </ZappButton>
+            <ZappButton onClick={handleBuy} loading={loading}>Buy R{amount} Voucher</ZappButton>
           </div>
         )}
       </BottomSheet>
