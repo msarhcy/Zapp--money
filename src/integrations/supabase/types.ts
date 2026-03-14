@@ -155,7 +155,15 @@ export type Database = {
     }
     Enums: {
       transaction_status: "completed" | "pending" | "failed"
-      transaction_type: "airtime" | "electricity" | "voucher" | "topup"
+      transaction_type:
+        | "airtime"
+        | "electricity"
+        | "voucher"
+        | "topup"
+        | "transfer"
+        | "survey_reward"
+        | "coin_conversion"
+        | "withdrawal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -284,7 +292,16 @@ export const Constants = {
   public: {
     Enums: {
       transaction_status: ["completed", "pending", "failed"],
-      transaction_type: ["airtime", "electricity", "voucher", "topup"],
+      transaction_type: [
+        "airtime",
+        "electricity",
+        "voucher",
+        "topup",
+        "transfer",
+        "survey_reward",
+        "coin_conversion",
+        "withdrawal",
+      ],
     },
   },
 } as const
