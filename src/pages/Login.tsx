@@ -70,7 +70,10 @@ export default function Login() {
           </ZappButton>
         </div>
 
-        <p className="text-sm text-center mt-6 text-muted-foreground">
+        <button onClick={() => navigate("/forgot-password")} className="block text-sm text-muted-foreground text-center mt-4">
+          forgot password?
+        </button>
+        <p className="text-sm text-center mt-3 text-muted-foreground">
           don't have an account?{" "}
           <button onClick={() => navigate("/signup")} className="text-primary font-semibold">
             sign up
