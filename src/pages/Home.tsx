@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff } from "lucide-react";
-import { useWallet } from "@/lib/store";
+import { useWallet, useProfile } from "@/lib/store";
 import TransactionItem from "@/components/TransactionItem";
 import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
@@ -17,18 +17,22 @@ const actions = [
 export default function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
+  const profile = useProfile();
   const [showBalance, setShowBalance] = useState(true);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState("");
 
-  const handleTopUp = () => {
+  const handleTopUp = async () => {
     const amount = parseFloat(topUpAmount);
     if (amount > 0) {
-      wallet.topUp(amount);
+      await wallet.topUp(amount);
       setTopUpOpen(false);
       setTopUpAmount("");
     }
   };
+
+  const displayName = profile?.username ? `@${profile.username}` : profile?.full_name || "user";
+  const initial = (profile?.full_name?.[0] || profile?.username?.[0] || "Z").toUpperCase();
 
   return (
     <div className="min-h-screen pb-24 px-5 pt-12">
@@ -36,10 +40,10 @@ export default function Home() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <p className="text-sm text-muted-foreground">welcome back</p>
-          <h1 className="text-xl font-bold tracking-tight">@celumusa</h1>
+          <h1 className="text-xl font-bold tracking-tight">{displayName}</h1>
         </div>
         <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-          <span className="text-sm font-bold text-primary">C</span>
+          <span className="text-sm font-bold text-primary">{initial}</span>
         </div>
       </div>
 
@@ -92,9 +96,13 @@ export default function Home() {
         </button>
       </div>
       <div className="glass-card rounded-2xl px-4 divide-y divide-foreground/5">
-        {wallet.transactions.slice(0, 4).map((tx) => (
-          <TransactionItem key={tx.id} tx={tx} />
-        ))}
+        {wallet.transactions.length === 0 ? (
+          <p className="py-8 text-center text-muted-foreground text-sm">no transactions yet</p>
+        ) : (
+          wallet.transactions.slice(0, 4).map((tx) => (
+            <TransactionItem key={tx.id} tx={tx} />
+          ))
+        )}
       </div>
 
       {/* Top Up Sheet */}
@@ -120,7 +128,7 @@ export default function Home() {
             placeholder="Enter custom amount"
             className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
           />
-          <ZappButton onClick={handleTopUp} disabled={!topUpAmount || parseFloat(topUpAmount) <= 0}>
+          <ZappButton onClick={handleTopUp} loading={wallet.topUpLoading} disabled={!topUpAmount || parseFloat(topUpAmount) <= 0}>
             Top Up R{topUpAmount || "0"}
           </ZappButton>
         </div>

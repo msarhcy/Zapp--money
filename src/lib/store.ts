@@ -1,65 +1,94 @@
-import { useState, useCallback } from "react";
-
-export interface Transaction {
-  id: string;
-  type: "airtime" | "electricity" | "voucher" | "topup";
-  description: string;
-  amount: number;
-  date: string;
-  status: "completed" | "pending" | "failed";
-  meta?: Record<string, string>;
-}
-
-export interface WalletState {
-  balance: number;
-  transactions: Transaction[];
-}
-
-const INITIAL_TRANSACTIONS: Transaction[] = [
-  { id: "1", type: "airtime", description: "MTN Airtime", amount: -50, date: "2026-03-14", status: "completed" },
-  { id: "2", type: "electricity", description: "Electricity Token", amount: -100, date: "2026-03-13", status: "completed", meta: { token: "4512 8892 1023 4456 7789" } },
-  { id: "3", type: "voucher", description: "Takealot Voucher", amount: -200, date: "2026-03-12", status: "completed" },
-  { id: "4", type: "topup", description: "Wallet Top Up", amount: 500, date: "2026-03-11", status: "completed" },
-  { id: "5", type: "airtime", description: "Vodacom Airtime", amount: -30, date: "2026-03-10", status: "completed" },
-];
-
-const STORAGE_KEY = "zapp_wallet";
-
-function loadWallet(): WalletState {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) return JSON.parse(stored);
-  } catch {}
-  return { balance: 1250, transactions: INITIAL_TRANSACTIONS };
-}
-
-function saveWallet(state: WalletState) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
+import { useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useWallet() {
-  const [wallet, setWallet] = useState<WalletState>(loadWallet);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
 
-  const addTransaction = useCallback((tx: Omit<Transaction, "id" | "date" | "status">) => {
-    setWallet((prev) => {
-      const newTx: Transaction = {
-        ...tx,
-        id: crypto.randomUUID(),
-        date: new Date().toISOString().split("T")[0],
-        status: "completed",
-      };
-      const next = {
-        balance: prev.balance + tx.amount,
-        transactions: [newTx, ...prev.transactions],
-      };
-      saveWallet(next);
-      return next;
-    });
-  }, []);
+  const { data: walletData } = useQuery({
+    queryKey: ["wallet", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("wallets")
+        .select("*")
+        .eq("user_id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
 
-  const topUp = useCallback((amount: number) => {
-    addTransaction({ type: "topup", description: "Wallet Top Up", amount });
-  }, [addTransaction]);
+  const { data: transactions = [] } = useQuery({
+    queryKey: ["transactions", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
 
-  return { ...wallet, addTransaction, topUp };
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["wallet", user?.id] });
+    queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] });
+  }, [queryClient, user?.id]);
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (params: { type: "airtime" | "electricity" | "voucher"; description: string; amount: number; meta?: Record<string, string> }) => {
+      const { data, error } = await supabase.rpc("process_purchase", {
+        p_type: params.type,
+        p_description: params.description,
+        p_amount: params.amount,
+        p_meta: params.meta || {},
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+
+  const topUpMutation = useMutation({
+    mutationFn: async (amount: number) => {
+      const { data, error } = await supabase.rpc("top_up_wallet", { p_amount: amount });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+
+  return {
+    balance: walletData?.balance ?? 0,
+    transactions,
+    addTransaction: purchaseMutation.mutateAsync,
+    topUp: topUpMutation.mutateAsync,
+    purchaseLoading: purchaseMutation.isPending,
+    topUpLoading: topUpMutation.isPending,
+  };
+}
+
+export function useProfile() {
+  const { user } = useAuth();
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("user_id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  return profile;
 }

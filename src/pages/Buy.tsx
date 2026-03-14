@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Lightbulb, Check, Copy } from "lucide-react";
 import { useWallet } from "@/lib/store";
 import ZappButton from "@/components/ZappButton";
-import BottomSheet from "@/components/BottomSheet";
 
 const networks = ["MTN", "Vodacom", "Cell C", "Telkom"];
 const networkColors: Record<string, string> = {
@@ -22,8 +21,6 @@ export default function Buy() {
   return (
     <div className="min-h-screen pb-24 px-5 pt-12">
       <h1 className="text-xl font-bold tracking-tight mb-6">buy</h1>
-
-      {/* Tab Switcher */}
       <div className="flex gap-2 mb-6">
         {(["airtime", "electricity"] as const).map((t) => (
           <button
@@ -38,7 +35,6 @@ export default function Buy() {
           </button>
         ))}
       </div>
-
       <AnimatePresence mode="wait">
         {tab === "airtime" ? (
           <motion.div key="airtime" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
@@ -66,10 +62,14 @@ function AirtimeForm() {
     const amt = parseFloat(amount);
     if (!network || !phone || !amt) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    wallet.addTransaction({ type: "airtime", description: `${network} Airtime`, amount: -amt });
-    setLoading(false);
-    setSuccess(true);
+    try {
+      await wallet.addTransaction({ type: "airtime", description: `${network} Airtime`, amount: amt });
+      setSuccess(true);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (success) {
@@ -102,33 +102,18 @@ function AirtimeForm() {
           </button>
         ))}
       </div>
-      <input
-        type="tel"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
-        placeholder="Phone number"
-        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
-      />
+      <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number"
+        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
       <div className="grid grid-cols-4 gap-2">
         {[10, 30, 50, 100].map((a) => (
-          <button
-            key={a}
-            onClick={() => setAmount(String(a))}
-            className={`h-11 rounded-lg font-bold text-sm transition-all ${
-              amount === String(a) ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"
-            }`}
-          >
+          <button key={a} onClick={() => setAmount(String(a))}
+            className={`h-11 rounded-lg font-bold text-sm transition-all ${amount === String(a) ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"}`}>
             R{a}
           </button>
         ))}
       </div>
-      <input
-        type="number"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        placeholder="Custom amount"
-        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
-      />
+      <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Custom amount"
+        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
       <ZappButton onClick={handlePurchase} loading={loading} disabled={!network || !phone || !amount}>
         Pay with Wallet · R{amount || "0"}
       </ZappButton>
@@ -148,11 +133,15 @@ function ElectricityForm() {
     const amt = parseFloat(amount);
     if (!meter || !amt) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    const genToken = Array.from({ length: 20 }, () => Math.floor(Math.random() * 10)).join("").replace(/(.{4})/g, "$1 ").trim();
-    wallet.addTransaction({ type: "electricity", description: "Electricity Token", amount: -amt, meta: { token: genToken } });
-    setToken(genToken);
-    setLoading(false);
+    try {
+      const genToken = Array.from({ length: 20 }, () => Math.floor(Math.random() * 10)).join("").replace(/(.{4})/g, "$1 ").trim();
+      await wallet.addTransaction({ type: "electricity", description: "Electricity Token", amount: amt, meta: { token: genToken } });
+      setToken(genToken);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const copyToken = () => {
@@ -185,33 +174,18 @@ function ElectricityForm() {
 
   return (
     <div className="space-y-4">
-      <input
-        type="text"
-        value={meter}
-        onChange={(e) => setMeter(e.target.value)}
-        placeholder="Meter number"
-        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
-      />
+      <input type="text" value={meter} onChange={(e) => setMeter(e.target.value)} placeholder="Meter number"
+        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
       <div className="grid grid-cols-3 gap-2">
         {[50, 100, 200].map((a) => (
-          <button
-            key={a}
-            onClick={() => setAmount(String(a))}
-            className={`h-11 rounded-lg font-bold text-sm transition-all ${
-              amount === String(a) ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"
-            }`}
-          >
+          <button key={a} onClick={() => setAmount(String(a))}
+            className={`h-11 rounded-lg font-bold text-sm transition-all ${amount === String(a) ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-foreground"}`}>
             R{a}
           </button>
         ))}
       </div>
-      <input
-        type="number"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        placeholder="Custom amount"
-        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
-      />
+      <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Custom amount"
+        className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
       <ZappButton onClick={handlePurchase} loading={loading} disabled={!meter || !amount}>
         Pay with Wallet · R{amount || "0"}
       </ZappButton>
