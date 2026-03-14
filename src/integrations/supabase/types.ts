@@ -14,36 +14,155 @@ export type Database = {
   }
   public: {
     Tables: {
+      coin_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          coin_balance: number
           created_at: string
           full_name: string | null
           id: string
           phone_number: string | null
+          referral_code: string | null
           updated_at: string
           user_id: string
           username: string | null
         }
         Insert: {
           avatar_url?: string | null
+          coin_balance?: number
           created_at?: string
           full_name?: string | null
           id?: string
           phone_number?: string | null
+          referral_code?: string | null
           updated_at?: string
           user_id: string
           username?: string | null
         }
         Update: {
           avatar_url?: string | null
+          coin_balance?: number
           created_at?: string
           full_name?: string | null
           id?: string
           phone_number?: string | null
+          referral_code?: string | null
           updated_at?: string
           user_id?: string
           username?: string | null
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+          reward_coins: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+          reward_coins?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+          reward_coins?: number
+        }
+        Relationships: []
+      }
+      survey_completions: {
+        Row: {
+          completed_at: string
+          id: string
+          reward_coins: number
+          survey_id: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string
+          id?: string
+          reward_coins?: number
+          survey_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          id?: string
+          reward_coins?: number
+          survey_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_completions_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surveys: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          description: string | null
+          estimated_minutes: number
+          id: string
+          reward_coins: number
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          description?: string | null
+          estimated_minutes?: number
+          id?: string
+          reward_coins?: number
+          title: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          description?: string | null
+          estimated_minutes?: number
+          id?: string
+          reward_coins?: number
+          title?: string
         }
         Relationships: []
       }
@@ -109,6 +228,41 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_survey: {
+        Args: { p_survey_id: string }
+        Returns: {
+          completed_at: string
+          id: string
+          reward_coins: number
+          survey_id: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "survey_completions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      convert_coins: {
+        Args: { p_coins: number }
+        Returns: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          meta: Json | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       process_purchase: {
         Args: {
           p_amount: number
@@ -135,6 +289,29 @@ export type Database = {
       }
       top_up_wallet: {
         Args: { p_amount: number }
+        Returns: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          meta: Json | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transfer_funds: {
+        Args: {
+          p_amount: number
+          p_message?: string
+          p_recipient_username: string
+        }
         Returns: {
           amount: number
           created_at: string
