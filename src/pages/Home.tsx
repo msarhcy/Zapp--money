@@ -133,7 +133,7 @@ export default function Home() {
 
       {/* Top Up Sheet */}
       <BottomSheet open={topUpOpen} onClose={() => setTopUpOpen(false)} title="Top Up Wallet">
-        <div className="space-y-4 mt-4">
+        <div className="flex flex-col gap-4 mt-4">
           <div className="grid grid-cols-3 gap-2">
             {[100, 200, 500].map((amt) => (
               <button
@@ -154,9 +154,11 @@ export default function Home() {
             placeholder="Enter custom amount"
             className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium"
           />
-          <ZappButton onClick={handleTopUp} loading={wallet.topUpLoading} disabled={!topUpAmount || parseFloat(topUpAmount) <= 0}>
-            Top Up R{topUpAmount || "0"}
-          </ZappButton>
+          <div className="pt-2 pb-4">
+            <ZappButton onClick={handleTopUp} loading={wallet.topUpLoading} disabled={!topUpAmount || parseFloat(topUpAmount) <= 0}>
+              Top Up R{topUpAmount || "0"}
+            </ZappButton>
+          </div>
         </div>
       </BottomSheet>
 

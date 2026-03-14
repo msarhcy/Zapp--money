@@ -25,15 +25,16 @@ export default function BottomSheet({ open, onClose, title, children }: BottomSh
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed bottom-0 left-0 right-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-[24px] glass-card"
+            className="fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] flex flex-col rounded-t-[24px] glass-card"
+            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
-            <div className="flex items-center justify-between p-5 pb-2">
+            <div className="flex items-center justify-between p-5 pb-2 shrink-0">
               <h2 className="text-lg font-bold tracking-tight">{title}</h2>
               <button onClick={onClose} className="p-2 rounded-full hover:bg-foreground/5">
                 <X size={20} className="text-muted-foreground" />
               </button>
             </div>
-            <div className="px-5 pb-8">{children}</div>
+            <div className="px-5 pb-8 overflow-y-auto flex-1">{children}</div>
           </motion.div>
         </>
       )}
