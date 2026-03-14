@@ -106,7 +106,6 @@ export default function Earn() {
                   <span>{survey.estimated_minutes} min</span>
                 </div>
                 <ZappButton
-                  size="sm"
                   onClick={() => handleComplete(survey.id)}
                   loading={activeSurvey === survey.id && completeLoading}
                   disabled={completeLoading}
