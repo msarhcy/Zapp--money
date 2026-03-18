@@ -20,7 +20,7 @@ export default function Notifications() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold tracking-tight">notifications</h1>
         {unreadCount > 0 && (
-          <button onClick={markAllRead} className="flex items-center gap-1 text-xs text-primary font-semibold">
+          <button onClick={() => markAllRead()} className="flex items-center gap-1 text-xs text-primary font-semibold">
             <CheckCheck size={14} /> Mark all read
           </button>
         )}
