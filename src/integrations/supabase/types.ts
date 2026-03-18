@@ -38,6 +38,69 @@ export type Database = {
         }
         Relationships: []
       }
+      networks: {
+        Row: {
+          color_class: string
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          status: string
+          type: string
+        }
+        Insert: {
+          color_class?: string
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          status?: string
+          type?: string
+        }
+        Update: {
+          color_class?: string
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          status?: string
+          type?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          meta: Json | null
+          read: boolean
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          meta?: Json | null
+          read?: boolean
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          meta?: Json | null
+          read?: boolean
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -199,6 +262,125 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voucher_brands: {
+        Row: {
+          category: string
+          color_class: string
+          created_at: string
+          id: string
+          image_url: string | null
+          name: string
+          sort_order: number
+          status: string
+        }
+        Insert: {
+          category?: string
+          color_class?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name: string
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          category?: string
+          color_class?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          sort_order?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      voucher_products: {
+        Row: {
+          api_reference: string | null
+          brand_id: string
+          created_at: string
+          id: string
+          price: number
+          status: string
+          value: number
+        }
+        Insert: {
+          api_reference?: string | null
+          brand_id: string
+          created_at?: string
+          id?: string
+          price: number
+          status?: string
+          value: number
+        }
+        Update: {
+          api_reference?: string | null
+          brand_id?: string
+          created_at?: string
+          id?: string
+          price?: number
+          status?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_products_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "voucher_brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          reference: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          balance_after: number
+          created_at?: string
+          id?: string
+          reference?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          reference?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallets: {
         Row: {
           balance: number
@@ -228,6 +410,46 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_get_all_profiles: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          coin_balance: number
+          created_at: string
+          full_name: string | null
+          id: string
+          phone_number: string | null
+          referral_code: string | null
+          updated_at: string
+          user_id: string
+          username: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_get_all_transactions: {
+        Args: never
+        Returns: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          meta: Json | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       complete_survey: {
         Args: { p_survey_id: string }
         Returns: {
@@ -262,6 +484,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      get_wallet_balance: { Args: { p_user_id: string }; Returns: number }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
       }
       process_purchase: {
         Args: {
@@ -331,6 +561,7 @@ export type Database = {
       }
     }
     Enums: {
+      app_role: "admin" | "moderator" | "user"
       transaction_status: "completed" | "pending" | "failed"
       transaction_type:
         | "airtime"
@@ -468,6 +699,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "moderator", "user"],
       transaction_status: ["completed", "pending", "failed"],
       transaction_type: [
         "airtime",
