@@ -3,15 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Lightbulb, Check, Copy } from "lucide-react";
 import { useWallet } from "@/lib/store";
+import { useNetworks } from "@/lib/hooks/useNetworks";
 import ZappButton from "@/components/ZappButton";
-
-const networks = ["MTN", "Vodacom", "Cell C", "Telkom"];
-const networkColors: Record<string, string> = {
-  MTN: "bg-yellow-500/20 text-yellow-400",
-  Vodacom: "bg-red-500/20 text-red-400",
-  "Cell C": "bg-blue-500/20 text-blue-400",
-  Telkom: "bg-sky-500/20 text-sky-400",
-};
 
 export default function Buy() {
   const [searchParams] = useSearchParams();
@@ -52,6 +45,7 @@ export default function Buy() {
 
 function AirtimeForm() {
   const wallet = useWallet();
+  const { data: networks = [] } = useNetworks();
   const [network, setNetwork] = useState("");
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
@@ -92,13 +86,13 @@ function AirtimeForm() {
       <div className="grid grid-cols-2 gap-2">
         {networks.map((n) => (
           <button
-            key={n}
-            onClick={() => setNetwork(n)}
+            key={n.id}
+            onClick={() => setNetwork(n.name)}
             className={`h-12 rounded-lg font-semibold text-sm transition-all ${
-              network === n ? networkColors[n] + " ring-1 ring-foreground/10" : "bg-foreground/5 text-muted-foreground"
+              network === n.name ? n.color_class + " ring-1 ring-foreground/10" : "bg-foreground/5 text-muted-foreground"
             }`}
           >
-            {n}
+            {n.name}
           </button>
         ))}
       </div>
