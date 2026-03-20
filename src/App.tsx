@@ -12,6 +12,7 @@ import Vouchers from "@/pages/Vouchers";
 import Earn from "@/pages/Earn";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
+import Settings from "@/pages/Settings";
 import Notifications from "@/pages/Notifications";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
@@ -70,6 +71,7 @@ function AppRoutes() {
         <Route path="/earn" element={<ProtectedRoute><Earn /></ProtectedRoute>} />
         <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

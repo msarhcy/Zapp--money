@@ -1,10 +1,14 @@
-import { Zap, Lightbulb, Gift, ArrowUpCircle } from "lucide-react";
+import { Zap, Lightbulb, Gift, ArrowUpCircle, Send, Coins, ArrowDownLeft, Banknote } from "lucide-react";
 
-const iconMap = {
+const iconMap: Record<string, { icon: any; color: string }> = {
   airtime: { icon: Zap, color: "text-secondary" },
   electricity: { icon: Lightbulb, color: "text-accent" },
   voucher: { icon: Gift, color: "text-primary" },
   topup: { icon: ArrowUpCircle, color: "text-accent" },
+  transfer: { icon: Send, color: "text-secondary" },
+  survey_reward: { icon: Coins, color: "text-accent" },
+  coin_conversion: { icon: Coins, color: "text-primary" },
+  withdrawal: { icon: Banknote, color: "text-destructive" },
 };
 
 interface TransactionItemProps {
@@ -22,7 +26,12 @@ export default function TransactionItem({ tx }: TransactionItemProps) {
   const txType = tx.type as keyof typeof iconMap;
   const { icon: Icon, color } = iconMap[txType] || iconMap.airtime;
   const isPositive = tx.amount > 0;
-  const date = new Date(tx.created_at).toLocaleDateString("en-ZA");
+  const date = new Date(tx.created_at).toLocaleDateString("en-ZA", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
     <div className="flex items-center gap-3 py-3">
@@ -31,7 +40,14 @@ export default function TransactionItem({ tx }: TransactionItemProps) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold truncate">{tx.description}</p>
-        <p className="text-xs text-muted-foreground">{date}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-xs text-muted-foreground">{date}</p>
+          {tx.status !== "completed" && (
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
+              tx.status === "failed" ? "bg-destructive/20 text-destructive" : "bg-yellow-500/20 text-yellow-400"
+            }`}>{tx.status}</span>
+          )}
+        </div>
       </div>
       <span className={`text-sm font-bold tabular-nums ${isPositive ? "text-accent" : "text-foreground"}`}>
         {isPositive ? "+" : ""}R{Math.abs(tx.amount).toFixed(2)}
