@@ -115,7 +115,7 @@ export default function Transfer() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-yellow-500/10 text-yellow-400">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 text-destructive">
               <AlertCircle size={16} className="shrink-0" />
               <p className="text-xs">Funds are converted via ZappCoin. Exchange rates may vary.</p>
             </div>
