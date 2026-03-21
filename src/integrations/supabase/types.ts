@@ -38,6 +38,205 @@ export type Database = {
         }
         Relationships: []
       }
+      currencies: {
+        Row: {
+          code: string
+          country: string | null
+          created_at: string
+          id: string
+          name: string
+          status: string
+          symbol: string
+          zc_rate: number
+        }
+        Insert: {
+          code: string
+          country?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          status?: string
+          symbol?: string
+          zc_rate?: number
+        }
+        Update: {
+          code?: string
+          country?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          status?: string
+          symbol?: string
+          zc_rate?: number
+        }
+        Relationships: []
+      }
+      earn_completions: {
+        Row: {
+          coin_reward: number
+          completed_at: string
+          id: string
+          opportunity_id: string
+          provider_reference: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          coin_reward?: number
+          completed_at?: string
+          id?: string
+          opportunity_id: string
+          provider_reference?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          coin_reward?: number
+          completed_at?: string
+          id?: string
+          opportunity_id?: string
+          provider_reference?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "earn_completions_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "earn_opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      earn_opportunities: {
+        Row: {
+          availability_type: string
+          category: string
+          coin_reward: number
+          cooldown_hours: number | null
+          created_at: string
+          description: string | null
+          estimated_fiat_value: number | null
+          estimated_minutes: number
+          external_reference_id: string | null
+          id: string
+          max_completions: number | null
+          provider: string
+          provider_config: Json | null
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          availability_type?: string
+          category?: string
+          coin_reward?: number
+          cooldown_hours?: number | null
+          created_at?: string
+          description?: string | null
+          estimated_fiat_value?: number | null
+          estimated_minutes?: number
+          external_reference_id?: string | null
+          id?: string
+          max_completions?: number | null
+          provider?: string
+          provider_config?: Json | null
+          sort_order?: number
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          availability_type?: string
+          category?: string
+          coin_reward?: number
+          cooldown_hours?: number | null
+          created_at?: string
+          description?: string | null
+          estimated_fiat_value?: number | null
+          estimated_minutes?: number
+          external_reference_id?: string | null
+          id?: string
+          max_completions?: number | null
+          provider?: string
+          provider_config?: Json | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      international_transfers: {
+        Row: {
+          completed_at: string | null
+          corridor_id: string | null
+          created_at: string
+          destination_amount: number
+          destination_currency: string
+          exchange_rate: number
+          fee_amount: number
+          id: string
+          meta: Json | null
+          provider_reference: string | null
+          recipient_identifier: string
+          reference: string | null
+          sender_id: string
+          source_amount: number
+          source_currency: string
+          status: string
+          zc_bridge_amount: number
+        }
+        Insert: {
+          completed_at?: string | null
+          corridor_id?: string | null
+          created_at?: string
+          destination_amount: number
+          destination_currency: string
+          exchange_rate: number
+          fee_amount?: number
+          id?: string
+          meta?: Json | null
+          provider_reference?: string | null
+          recipient_identifier: string
+          reference?: string | null
+          sender_id: string
+          source_amount: number
+          source_currency?: string
+          status?: string
+          zc_bridge_amount: number
+        }
+        Update: {
+          completed_at?: string | null
+          corridor_id?: string | null
+          created_at?: string
+          destination_amount?: number
+          destination_currency?: string
+          exchange_rate?: number
+          fee_amount?: number
+          id?: string
+          meta?: Json | null
+          provider_reference?: string | null
+          recipient_identifier?: string
+          reference?: string | null
+          sender_id?: string
+          source_amount?: number
+          source_currency?: string
+          status?: string
+          zc_bridge_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "international_transfers_corridor_id_fkey"
+            columns: ["corridor_id"]
+            isOneToOne: false
+            referencedRelation: "transfer_corridors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       networks: {
         Row: {
           color_class: string
@@ -97,6 +296,51 @@ export type Database = {
           read?: boolean
           title?: string
           type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_requests: {
+        Row: {
+          amount: number
+          callback_data: Json | null
+          created_at: string
+          currency: string
+          id: string
+          meta: Json | null
+          provider: string | null
+          provider_reference: string | null
+          status: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          callback_data?: Json | null
+          created_at?: string
+          currency?: string
+          id?: string
+          meta?: Json | null
+          provider?: string | null
+          provider_reference?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          callback_data?: Json | null
+          created_at?: string
+          currency?: string
+          id?: string
+          meta?: Json | null
+          provider?: string | null
+          provider_reference?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -261,6 +505,57 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      transfer_corridors: {
+        Row: {
+          created_at: string
+          destination_currency_id: string
+          fee_percentage: number
+          flat_fee: number
+          id: string
+          max_amount: number
+          min_amount: number
+          source_currency_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          destination_currency_id: string
+          fee_percentage?: number
+          flat_fee?: number
+          id?: string
+          max_amount?: number
+          min_amount?: number
+          source_currency_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          destination_currency_id?: string
+          fee_percentage?: number
+          flat_fee?: number
+          id?: string
+          max_amount?: number
+          min_amount?: number
+          source_currency_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfer_corridors_destination_currency_id_fkey"
+            columns: ["destination_currency_id"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_corridors_source_currency_id_fkey"
+            columns: ["source_currency_id"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -450,6 +745,24 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      complete_earn_opportunity: {
+        Args: { p_opportunity_id: string }
+        Returns: {
+          coin_reward: number
+          completed_at: string
+          id: string
+          opportunity_id: string
+          provider_reference: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "earn_completions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_survey: {
         Args: { p_survey_id: string }
         Returns: {
@@ -492,6 +805,39 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      process_international_transfer: {
+        Args: {
+          p_corridor_id: string
+          p_destination_currency: string
+          p_recipient: string
+          p_source_amount: number
+        }
+        Returns: {
+          completed_at: string | null
+          corridor_id: string | null
+          created_at: string
+          destination_amount: number
+          destination_currency: string
+          exchange_rate: number
+          fee_amount: number
+          id: string
+          meta: Json | null
+          provider_reference: string | null
+          recipient_identifier: string
+          reference: string | null
+          sender_id: string
+          source_amount: number
+          source_currency: string
+          status: string
+          zc_bridge_amount: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "international_transfers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       process_purchase: {
         Args: {
