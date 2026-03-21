@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Coins, Bell } from "lucide-react";
+import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Coins, Bell, Globe } from "lucide-react";
 import { useWallet, useProfile, useCoinWallet } from "@/lib/store";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import TransactionItem from "@/components/TransactionItem";
