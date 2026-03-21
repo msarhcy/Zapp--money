@@ -14,6 +14,7 @@ const actions = [
   { icon: Lightbulb, label: "Electricity", path: "/buy?tab=electricity", color: "text-accent" },
   { icon: Gift, label: "Vouchers", path: "/vouchers", color: "text-primary" },
   { icon: Send, label: "Send", path: "#send", color: "text-secondary" },
+  { icon: Globe, label: "Transfer", path: "/transfer", color: "text-primary" },
 ];
 
 export default function Home() {
