@@ -215,9 +215,9 @@ export default function Transfer() {
                 {transfers.slice(0, 5).map((t) => (
                   <div key={t.id} className="glass-card rounded-2xl p-4 flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      t.status === "completed" ? "bg-accent/20" : "bg-yellow-500/20"
+                      t.status === "completed" ? "bg-accent/20" : "bg-muted/20"
                     }`}>
-                      {t.status === "completed" ? <Check size={14} className="text-accent" /> : <Loader2 size={14} className="text-yellow-400 animate-spin" />}
+                      {t.status === "completed" ? <Check size={14} className="text-accent" /> : <Loader2 size={14} className="text-muted-foreground animate-spin" />}
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-semibold">{t.destination_amount} {t.destination_currency}</p>
