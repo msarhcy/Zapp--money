@@ -4,12 +4,14 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { useRealtimeWallet } from "@/lib/hooks/useRealtime";
 import SplashScreen from "@/components/SplashScreen";
 import BottomNav from "@/components/BottomNav";
 import Home from "@/pages/Home";
 import Buy from "@/pages/Buy";
 import Vouchers from "@/pages/Vouchers";
 import Earn from "@/pages/Earn";
+import Transfer from "@/pages/Transfer";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Settings from "@/pages/Settings";
@@ -48,6 +50,11 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RealtimeProvider({ children }: { children: React.ReactNode }) {
+  useRealtimeWallet();
+  return <>{children}</>;
+}
+
 function AppRoutes() {
   const [splashDone, setSplashDone] = useState(false);
   const handleSplashComplete = useCallback(() => setSplashDone(true), []);
@@ -57,26 +64,29 @@ function AppRoutes() {
   }
 
   return (
-    <div className="max-w-lg mx-auto relative">
-      <Routes>
-        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
-        <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-        <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        <Route path="/buy" element={<ProtectedRoute><Buy /></ProtectedRoute>} />
-        <Route path="/vouchers" element={<ProtectedRoute><Vouchers /></ProtectedRoute>} />
-        <Route path="/earn" element={<ProtectedRoute><Earn /></ProtectedRoute>} />
-        <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-      <ProtectedNav />
-    </div>
+    <RealtimeProvider>
+      <div className="max-w-lg mx-auto relative">
+        <Routes>
+          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+          <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+          <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/buy" element={<ProtectedRoute><Buy /></ProtectedRoute>} />
+          <Route path="/vouchers" element={<ProtectedRoute><Vouchers /></ProtectedRoute>} />
+          <Route path="/earn" element={<ProtectedRoute><Earn /></ProtectedRoute>} />
+          <Route path="/transfer" element={<ProtectedRoute><Transfer /></ProtectedRoute>} />
+          <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+        <ProtectedNav />
+      </div>
+    </RealtimeProvider>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Coins, Bell } from "lucide-react";
+import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Coins, Bell, Globe } from "lucide-react";
 import { useWallet, useProfile, useCoinWallet } from "@/lib/store";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import TransactionItem from "@/components/TransactionItem";
@@ -14,6 +14,7 @@ const actions = [
   { icon: Lightbulb, label: "Electricity", path: "/buy?tab=electricity", color: "text-accent" },
   { icon: Gift, label: "Vouchers", path: "/vouchers", color: "text-primary" },
   { icon: Send, label: "Send", path: "#send", color: "text-secondary" },
+  { icon: Globe, label: "Transfer", path: "/transfer", color: "text-primary" },
 ];
 
 export default function Home() {
@@ -99,7 +100,7 @@ export default function Home() {
       </motion.div>
 
       {/* Action Grid */}
-      <div className="grid grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-5 gap-2 mb-8">
         {actions.map((action, i) => (
           <motion.button key={action.label} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
             transition={{ delay: i * 0.05 }} whileTap={{ scale: 0.95 }}
