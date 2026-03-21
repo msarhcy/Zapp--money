@@ -100,7 +100,7 @@ export default function Home() {
       </motion.div>
 
       {/* Action Grid */}
-      <div className="grid grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-5 gap-2 mb-8">
         {actions.map((action, i) => (
           <motion.button key={action.label} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
             transition={{ delay: i * 0.05 }} whileTap={{ scale: 0.95 }}
