@@ -1,21 +1,27 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus } from "lucide-react";
+import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus, Coins, Globe, Route } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useAdminTransactions, useAdminProfiles, useAdminNetworks, useAdminVoucherBrands, useAdminSurveys } from "@/lib/hooks/useAdmin";
 import ZappButton from "@/components/ZappButton";
 import { toast } from "sonner";
+import EarnOpportunitiesTab from "./tabs/EarnOpportunitiesTab";
+import CurrenciesTab from "./tabs/CurrenciesTab";
+import CorridorsTab from "./tabs/CorridorsTab";
 
-type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users";
+type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users" | "earn" | "currencies" | "corridors";
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
   { id: "transactions", label: "Transactions", icon: ClipboardList },
+  { id: "users", label: "Users", icon: Users },
+  { id: "earn", label: "Earn", icon: Coins },
   { id: "networks", label: "Networks", icon: Wifi },
   { id: "vouchers", label: "Vouchers", icon: ShoppingCart },
   { id: "surveys", label: "Surveys", icon: ClipboardList },
-  { id: "users", label: "Users", icon: Users },
+  { id: "currencies", label: "Currencies", icon: Globe },
+  { id: "corridors", label: "Corridors", icon: Route },
 ];
 
 export default function AdminDashboard() {
