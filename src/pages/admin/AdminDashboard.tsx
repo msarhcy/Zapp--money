@@ -62,10 +62,13 @@ export default function AdminDashboard() {
 
         {activeTab === "overview" && <OverviewTab />}
         {activeTab === "transactions" && <TransactionsTab />}
+        {activeTab === "users" && <UsersTab />}
+        {activeTab === "earn" && <EarnOpportunitiesTab />}
         {activeTab === "networks" && <NetworksTab />}
         {activeTab === "vouchers" && <VouchersTab />}
         {activeTab === "surveys" && <SurveysTab />}
-        {activeTab === "users" && <UsersTab />}
+        {activeTab === "currencies" && <CurrenciesTab />}
+        {activeTab === "corridors" && <CorridorsTab />}
       </div>
     </div>
   );
