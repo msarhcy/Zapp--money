@@ -43,7 +43,7 @@ export default function Vouchers() {
     if (!selectedBrand || !amount) return;
     setLoading(true);
     try {
-      await wallet.purchase({
+      await wallet.addTransaction({
         type: "voucher",
         description: `${selectedBrand.name} R${selectedValue} Voucher`,
         amount,
