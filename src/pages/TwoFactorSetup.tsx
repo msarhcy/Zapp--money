@@ -27,15 +27,15 @@ export default function TwoFactorSetup() {
     try {
       const { data, error } = await supabase.auth.mfa.listFactors();
       if (error) throw error;
-      const verified = data.totp?.find((f) => (f as any).status === "verified");
+      const factors = data.totp || [];
+      const verified = factors.find((f: any) => f.status === "verified");
       if (verified) {
         setFactorId(verified.id);
         setStep("already_enabled");
         return;
       }
       // Unenroll any unverified factors first
-      const unverified = data.totp?.filter((f) => f.status === "unverified") || [];
-      for (const f of unverified) {
+      for (const f of factors) {
         await supabase.auth.mfa.unenroll({ factorId: f.id });
       }
       await enrollNew();
