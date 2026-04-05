@@ -85,6 +85,10 @@ function AppRoutes() {
           <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+          <Route path="/terms" element={<ProtectedRoute><TermsOfService /></ProtectedRoute>} />
+          <Route path="/privacy" element={<ProtectedRoute><PrivacyPolicy /></ProtectedRoute>} />
+          <Route path="/help" element={<ProtectedRoute><HelpSupport /></ProtectedRoute>} />
+          <Route path="/two-factor" element={<ProtectedRoute><TwoFactorSetup /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
