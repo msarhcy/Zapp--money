@@ -159,7 +159,7 @@ export default function TwoFactorSetup() {
               Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
             </p>
             <div className="bg-white rounded-xl p-4 inline-block mb-4">
-              <QRCodeDisplay value={qrUri} size={180} />
+              <QRCodeSVG value={qrUri} size={180} fgColor="#0B0B0F" bgColor="#ffffff" />
             </div>
             <p className="text-[10px] text-muted-foreground mb-2">Or enter this secret manually:</p>
             <button onClick={copySecret}
