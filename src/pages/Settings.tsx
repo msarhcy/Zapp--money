@@ -139,7 +139,11 @@ export default function Settings() {
             </ZappButton>
           </motion.div>
         )}
-        <MenuItem icon={Shield} label="Two-Factor Auth" color="text-accent" note="Coming soon" />
+        <button onClick={() => navigate("/two-factor")} className="flex items-center gap-3 w-full px-5 py-4 text-left">
+          <Shield size={18} className="text-accent" />
+          <span className="flex-1 text-sm font-semibold">Two-Factor Auth</span>
+          <ChevronRight size={16} className="text-muted-foreground" />
+        </button>
       </div>
 
       {/* Notifications */}
