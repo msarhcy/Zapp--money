@@ -139,7 +139,11 @@ export default function Settings() {
             </ZappButton>
           </motion.div>
         )}
-        <MenuItem icon={Shield} label="Two-Factor Auth" color="text-accent" note="Coming soon" />
+        <button onClick={() => navigate("/two-factor")} className="flex items-center gap-3 w-full px-5 py-4 text-left">
+          <Shield size={18} className="text-accent" />
+          <span className="flex-1 text-sm font-semibold">Two-Factor Auth</span>
+          <ChevronRight size={16} className="text-muted-foreground" />
+        </button>
       </div>
 
       {/* Notifications */}
@@ -155,9 +159,21 @@ export default function Settings() {
       {/* About & Legal */}
       <SectionLabel label="about" />
       <div className="glass-card rounded-2xl divide-y divide-foreground/5 mb-4">
-        <MenuItem icon={FileText} label="Terms of Service" color="text-muted-foreground" note="Coming soon" />
-        <MenuItem icon={Shield} label="Privacy Policy" color="text-muted-foreground" note="Coming soon" />
-        <MenuItem icon={HelpCircle} label="Help & Support" color="text-muted-foreground" note="Coming soon" />
+        <button onClick={() => navigate("/terms")} className="flex items-center gap-3 w-full px-5 py-4 text-left">
+          <FileText size={18} className="text-muted-foreground" />
+          <span className="flex-1 text-sm font-semibold">Terms of Service</span>
+          <ChevronRight size={16} className="text-muted-foreground" />
+        </button>
+        <button onClick={() => navigate("/privacy")} className="flex items-center gap-3 w-full px-5 py-4 text-left">
+          <Shield size={18} className="text-muted-foreground" />
+          <span className="flex-1 text-sm font-semibold">Privacy Policy</span>
+          <ChevronRight size={16} className="text-muted-foreground" />
+        </button>
+        <button onClick={() => navigate("/help")} className="flex items-center gap-3 w-full px-5 py-4 text-left">
+          <HelpCircle size={18} className="text-muted-foreground" />
+          <span className="flex-1 text-sm font-semibold">Help & Support</span>
+          <ChevronRight size={16} className="text-muted-foreground" />
+        </button>
       </div>
 
       {/* Account Actions */}

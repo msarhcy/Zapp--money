@@ -15,6 +15,10 @@ import Transfer from "@/pages/Transfer";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Settings from "@/pages/Settings";
+import TermsOfService from "@/pages/TermsOfService";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import HelpSupport from "@/pages/HelpSupport";
+import TwoFactorSetup from "@/pages/TwoFactorSetup";
 import Notifications from "@/pages/Notifications";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
@@ -81,6 +85,10 @@ function AppRoutes() {
           <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+          <Route path="/terms" element={<ProtectedRoute><TermsOfService /></ProtectedRoute>} />
+          <Route path="/privacy" element={<ProtectedRoute><PrivacyPolicy /></ProtectedRoute>} />
+          <Route path="/help" element={<ProtectedRoute><HelpSupport /></ProtectedRoute>} />
+          <Route path="/two-factor" element={<ProtectedRoute><TwoFactorSetup /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
