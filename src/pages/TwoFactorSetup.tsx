@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import ZappButton from "@/components/ZappButton";
-import QRCodeDisplay from "@/components/QRCodeDisplay";
+import { QRCodeSVG } from "qrcode.react";
 
 type MFAStep = "loading" | "enroll" | "verify" | "enabled" | "already_enabled";
 
