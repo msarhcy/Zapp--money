@@ -27,7 +27,7 @@ export default function TwoFactorSetup() {
     try {
       const { data, error } = await supabase.auth.mfa.listFactors();
       if (error) throw error;
-      const verified = data.totp?.find((f) => f.status === "verified");
+      const verified = data.totp?.find((f) => (f as any).status === "verified");
       if (verified) {
         setFactorId(verified.id);
         setStep("already_enabled");
