@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Coins, Clock, Check, ArrowRightLeft, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2 } from "lucide-react";
-import { useCoinWallet } from "@/lib/store";
+import { Clock, Check, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2, TrendingUp } from "lucide-react";
 import { useEarnOpportunities, useEarnCompletions, useCompleteEarn } from "@/lib/hooks/useEarn";
-import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
 import { toast } from "sonner";
 
-const CATEGORY_CONFIG: Record<string, { label: string; icon: typeof Coins }> = {
+const CATEGORY_CONFIG: Record<string, { label: string; icon: typeof TrendingUp }> = {
   survey: { label: "Surveys", icon: ClipboardList },
   micro_task: { label: "Tasks", icon: Zap },
   referral: { label: "Referrals", icon: Users },
@@ -20,9 +18,6 @@ export default function Earn() {
   const { opportunities, categories, isLoading: oppsLoading } = useEarnOpportunities();
   const { completedIds, completions, isLoading: compsLoading } = useEarnCompletions();
   const completeEarn = useCompleteEarn();
-  const { coinBalance, convertCoins, convertLoading } = useCoinWallet();
-  const [convertOpen, setConvertOpen] = useState(false);
-  const [convertAmount, setConvertAmount] = useState("");
   const [activeOpp, setActiveOpp] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -30,25 +25,11 @@ export default function Earn() {
     setActiveOpp(oppId);
     try {
       await completeEarn.mutateAsync(oppId);
-      toast.success("Reward earned! ZappCoins credited 🎉");
+      toast.success("Reward earned! Wallet credited 🎉");
     } catch (err: any) {
       toast.error(err.message || "Failed to complete");
     } finally {
       setActiveOpp(null);
-    }
-  };
-
-  const handleConvert = async () => {
-    const coins = parseFloat(convertAmount);
-    if (coins >= 100) {
-      try {
-        await convertCoins(coins);
-        toast.success(`Converted ${coins} ZC to R${(coins / 100).toFixed(2)}`);
-        setConvertOpen(false);
-        setConvertAmount("");
-      } catch (err: any) {
-        toast.error(err.message || "Conversion failed");
-      }
     }
   };
 
@@ -60,44 +41,30 @@ export default function Earn() {
 
   return (
     <div className="min-h-screen pb-24 px-5 pt-12">
-      <h1 className="text-xl font-bold tracking-tight mb-6">earn</h1>
-
-      {/* ZappCoin Balance Card */}
-      <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="glass-card rounded-2xl p-6 mb-6">
-        <div className="flex items-center gap-2 mb-1">
-          <Coins size={14} className="text-accent" />
-          <p className="text-xs text-muted-foreground uppercase tracking-widest">zappcoin balance</p>
-        </div>
-        <p className="text-4xl font-extrabold tabular-nums tracking-tight mb-1">
-          {coinBalance.toLocaleString()} <span className="text-lg text-muted-foreground">ZC</span>
-        </p>
-        <p className="text-xs text-muted-foreground mb-4">≈ R{(coinBalance / 100).toFixed(2)}</p>
-        <button onClick={() => setConvertOpen(true)}
-          className="flex items-center gap-2 text-sm font-semibold text-accent">
-          <ArrowRightLeft size={16} /> Convert to Wallet
-        </button>
-      </motion.div>
+      <h1 className="text-xl font-bold tracking-tight mb-2">earn</h1>
+      <p className="text-sm text-muted-foreground mb-6">Complete tasks to earn real money into your wallet</p>
 
       {/* Category Filters */}
-      <div className="flex gap-2 mb-5 overflow-x-auto pb-1 scrollbar-hide">
-        <button onClick={() => setSelectedCategory(null)}
-          className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-            !selectedCategory ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground"
-          }`}>All</button>
-        {categories.map((cat) => {
-          const cfg = CATEGORY_CONFIG[cat] || { label: cat, icon: Coins };
-          return (
-            <button key={cat} onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                selectedCategory === cat ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground"
-              }`}>
-              <cfg.icon size={12} />
-              {cfg.label}
-            </button>
-          );
-        })}
-      </div>
+      {categories.length > 0 && (
+        <div className="flex gap-2 mb-5 overflow-x-auto pb-1 scrollbar-hide">
+          <button onClick={() => setSelectedCategory(null)}
+            className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+              !selectedCategory ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground"
+            }`}>All</button>
+          {categories.map((cat) => {
+            const cfg = CATEGORY_CONFIG[cat] || { label: cat, icon: TrendingUp };
+            return (
+              <button key={cat} onClick={() => setSelectedCategory(cat)}
+                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  selectedCategory === cat ? "bg-primary text-primary-foreground" : "bg-foreground/5 text-muted-foreground"
+                }`}>
+                <cfg.icon size={12} />
+                {cfg.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Loading */}
       {isLoading ? (
@@ -105,17 +72,23 @@ export default function Earn() {
           <Loader2 size={24} className="animate-spin text-muted-foreground" />
         </div>
       ) : available.length === 0 ? (
-        <div className="glass-card rounded-2xl p-8 text-center mb-6">
-          <Trophy size={32} className="text-accent mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">
-            {selectedCategory ? "No tasks in this category right now." : "All tasks completed! Check back soon."}
+        <div className="glass-card rounded-2xl p-10 text-center mb-6">
+          <TrendingUp size={36} className="text-muted-foreground/30 mx-auto mb-3" />
+          <p className="font-semibold text-sm mb-1">
+            {selectedCategory ? "No tasks in this category" : "No earning tasks available"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {opportunities.length === 0 
+              ? "Earning opportunities are being added. Check back soon!"
+              : "All tasks completed! Check back later for new ones."}
           </p>
         </div>
       ) : (
         <div className="space-y-3 mb-6">
           {available.map((opp, i) => {
             const done = completedIds.has(opp.id) && opp.availability_type === "once";
-            const cfg = CATEGORY_CONFIG[opp.category] || { label: opp.category, icon: Coins };
+            const cfg = CATEGORY_CONFIG[opp.category] || { label: opp.category, icon: TrendingUp };
+            const rewardValue = opp.estimated_fiat_value || (Number(opp.coin_reward) / 100);
             return (
               <motion.div key={opp.id} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: i * 0.03 }}
@@ -133,8 +106,7 @@ export default function Earn() {
                     )}
                   </div>
                   <div className="text-right ml-3">
-                    <p className="text-sm font-bold text-accent">{opp.coin_reward} ZC</p>
-                    <p className="text-[10px] text-muted-foreground">≈ R{(Number(opp.coin_reward) / 100).toFixed(2)}</p>
+                    <p className="text-sm font-bold text-accent">R{rewardValue.toFixed(2)}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between mt-3">
@@ -167,46 +139,17 @@ export default function Earn() {
                   <Check size={16} className="text-accent" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-semibold">+{c.coin_reward} ZC earned</p>
+                  <p className="text-sm font-semibold">Reward earned</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(c.completed_at).toLocaleDateString()}
                   </p>
                 </div>
+                <span className="text-sm font-bold text-accent">+R{(Number(c.coin_reward) / 100).toFixed(2)}</span>
               </div>
             ))}
           </div>
         </>
       )}
-
-      {/* Convert Sheet */}
-      <BottomSheet open={convertOpen} onClose={() => setConvertOpen(false)} title="Convert ZappCoins">
-        <div className="space-y-4 mt-4">
-          <p className="text-sm text-muted-foreground">100 ZC = R1 · You have {coinBalance.toLocaleString()} ZC</p>
-          <div className="grid grid-cols-3 gap-2">
-            {[500, 1000, 2500].map((amt) => (
-              <button key={amt} onClick={() => setConvertAmount(String(amt))}
-                disabled={coinBalance < amt}
-                className={`h-12 rounded-lg font-bold text-sm transition-all ${
-                  convertAmount === String(amt) ? "bg-accent text-accent-foreground" : "bg-foreground/5 text-foreground"
-                } ${coinBalance < amt ? "opacity-30" : ""}`}>
-                {amt} ZC
-              </button>
-            ))}
-          </div>
-          <input type="number" value={convertAmount} onChange={(e) => setConvertAmount(e.target.value)}
-            placeholder="Enter amount (min 100)"
-            className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/50 font-medium" />
-          {convertAmount && parseFloat(convertAmount) >= 100 && (
-            <p className="text-sm text-accent font-semibold text-center">
-              = R{(parseFloat(convertAmount) / 100).toFixed(2)} wallet credit
-            </p>
-          )}
-          <ZappButton variant="accent" onClick={handleConvert} loading={convertLoading}
-            disabled={!convertAmount || parseFloat(convertAmount) < 100 || parseFloat(convertAmount) > coinBalance}>
-            Convert {convertAmount || "0"} ZC
-          </ZappButton>
-        </div>
-      </BottomSheet>
     </div>
   );
 }

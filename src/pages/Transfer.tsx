@@ -1,9 +1,8 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Globe, ArrowRight, Check, Coins, Loader2, AlertCircle } from "lucide-react";
+import { Globe, ArrowRight, Check, Loader2, AlertCircle } from "lucide-react";
 import { useWallet } from "@/lib/store";
 import { useCorridors, useSendInternational, useInternationalTransfers } from "@/lib/hooks/useTransfers";
-import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
 import { toast } from "sonner";
 
@@ -30,11 +29,7 @@ export default function Transfer() {
     const destRate = selectedCorridor.destination?.zc_rate || 100;
     const destAmount = zcAmount / destRate;
     return {
-      sourceAmount: src,
-      fee,
-      net,
-      zcAmount,
-      destAmount,
+      sourceAmount: src, fee, net, zcAmount, destAmount,
       destSymbol: selectedCorridor.destination?.symbol || "",
       destCode: selectedCorridor.destination?.code || "",
       sourceSymbol: selectedCorridor.source?.symbol || "R",
@@ -78,9 +73,6 @@ export default function Transfer() {
             <p className="text-sm text-muted-foreground mb-1">
               {calculation?.destSymbol}{calculation?.destAmount.toFixed(2)} {calculation?.destCode} to {recipient}
             </p>
-            <p className="text-xs text-muted-foreground mb-6">
-              via {calculation?.zcAmount.toFixed(0)} ZappCoin bridge
-            </p>
             <ZappButton variant="ghost" onClick={reset}>New Transfer</ZappButton>
           </motion.div>
         ) : step === "confirm" ? (
@@ -97,12 +89,6 @@ export default function Transfer() {
                   <span className="text-muted-foreground">Fee</span>
                   <span className="text-destructive font-semibold">-R{calculation?.fee.toFixed(2)}</span>
                 </div>
-                <div className="border-t border-foreground/10 pt-3 flex justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center gap-1">
-                    <Coins size={12} className="text-accent" /> ZC Bridge
-                  </span>
-                  <span className="font-semibold text-accent">{calculation?.zcAmount.toFixed(0)} ZC</span>
-                </div>
                 <div className="border-t border-foreground/10 pt-3 flex justify-between">
                   <span className="text-muted-foreground text-sm">Recipient gets</span>
                   <span className="font-extrabold text-lg">
@@ -117,7 +103,7 @@ export default function Transfer() {
             </div>
             <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 text-destructive">
               <AlertCircle size={16} className="shrink-0" />
-              <p className="text-xs">Funds are converted via ZappCoin. Exchange rates may vary.</p>
+              <p className="text-xs">Exchange rates may vary. Final amount confirmed on settlement.</p>
             </div>
             <ZappButton onClick={handleSend} loading={sendMutation.isPending}>
               <Globe size={16} /> Confirm Transfer
@@ -133,16 +119,12 @@ export default function Transfer() {
                 <p className="text-sm font-semibold">
                   {selectedCorridor?.source?.code} → {selectedCorridor?.destination?.code}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedCorridor?.destination?.country}
-                </p>
+                <p className="text-xs text-muted-foreground">{selectedCorridor?.destination?.country}</p>
               </div>
             </div>
-
             <input type="text" value={recipient} onChange={(e) => setRecipient(e.target.value)}
               placeholder="Recipient phone, email, or ID"
               className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
-
             <div className="grid grid-cols-3 gap-2">
               {[200, 500, 1000].map((amt) => (
                 <button key={amt} onClick={() => setAmount(String(amt))}
@@ -151,11 +133,9 @@ export default function Transfer() {
                   }`}>R{amt}</button>
               ))}
             </div>
-
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)}
               placeholder={`Amount (R${selectedCorridor?.min_amount} - R${selectedCorridor?.max_amount})`}
               className="w-full h-14 bg-foreground/5 rounded-lg px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 font-medium" />
-
             {calculation && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 className="glass-card rounded-2xl p-4 text-center">
@@ -163,12 +143,9 @@ export default function Transfer() {
                 <p className="text-2xl font-extrabold">
                   {calculation.destSymbol}{calculation.destAmount.toFixed(2)} <span className="text-sm text-muted-foreground">{calculation.destCode}</span>
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Fee: R{calculation.fee.toFixed(2)} · Bridge: {calculation.zcAmount.toFixed(0)} ZC
-                </p>
+                <p className="text-[10px] text-muted-foreground mt-1">Fee: R{calculation.fee.toFixed(2)}</p>
               </motion.div>
             )}
-
             <ZappButton onClick={() => setStep("confirm")}
               disabled={!recipient.trim() || !calculation || calculation.sourceAmount > wallet.balance}>
               <ArrowRight size={16} /> Review Transfer
@@ -177,18 +154,16 @@ export default function Transfer() {
           </motion.div>
         ) : (
           <motion.div key="select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-            <p className="text-sm text-muted-foreground mb-2">
-              Send money internationally using ZappCoin as the bridge currency
-            </p>
-
+            <p className="text-sm text-muted-foreground mb-2">Send money internationally</p>
             {corridorsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 size={24} className="animate-spin text-muted-foreground" />
               </div>
             ) : corridors.length === 0 ? (
-              <div className="glass-card rounded-2xl p-8 text-center">
-                <Globe size={32} className="text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">No transfer routes available yet</p>
+              <div className="glass-card rounded-2xl p-10 text-center">
+                <Globe size={36} className="text-muted-foreground/30 mx-auto mb-3" />
+                <p className="font-semibold text-sm mb-1">No transfer routes available</p>
+                <p className="text-xs text-muted-foreground">International corridors are being configured. Check back soon.</p>
               </div>
             ) : (
               corridors.map((corridor) => (
@@ -208,7 +183,6 @@ export default function Transfer() {
               ))
             )}
 
-            {/* Transfer History */}
             {transfers.length > 0 && (
               <>
                 <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mt-6 mb-3">history</h2>
