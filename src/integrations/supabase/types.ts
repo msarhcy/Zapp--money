@@ -169,6 +169,48 @@ export type Database = {
         }
         Relationships: []
       }
+      fee_config: {
+        Row: {
+          created_at: string
+          description: string | null
+          fee_type: string
+          fixed_fee: number
+          id: string
+          max_fee: number
+          min_fee: number
+          percentage_fee: number
+          product_type: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          fee_type: string
+          fixed_fee?: number
+          id?: string
+          max_fee?: number
+          min_fee?: number
+          percentage_fee?: number
+          product_type?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          fee_type?: string
+          fixed_fee?: number
+          id?: string
+          max_fee?: number
+          min_fee?: number
+          percentage_fee?: number
+          product_type?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       international_transfers: {
         Row: {
           completed_at: string | null
@@ -338,6 +380,42 @@ export type Database = {
           meta?: Json | null
           provider?: string | null
           provider_reference?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payout_methods: {
+        Row: {
+          created_at: string
+          details: Json
+          id: string
+          is_default: boolean
+          label: string
+          status: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: Json
+          id?: string
+          is_default?: boolean
+          label: string
+          status?: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          id?: string
+          is_default?: boolean
+          label?: string
           status?: string
           type?: string
           updated_at?: string
@@ -700,6 +778,48 @@ export type Database = {
         }
         Relationships: []
       }
+      withdrawal_requests: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          created_at: string
+          fee_amount: number
+          id: string
+          net_amount: number
+          payout_method_id: string | null
+          provider_reference: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          created_at?: string
+          fee_amount?: number
+          id?: string
+          net_amount?: number
+          payout_method_id?: string | null
+          provider_reference?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          created_at?: string
+          fee_amount?: number
+          id?: string
+          net_amount?: number
+          payout_method_id?: string | null
+          provider_reference?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -859,6 +979,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      process_withdrawal: {
+        Args: { p_amount: number; p_payout_method_id?: string }
+        Returns: {
+          admin_notes: string | null
+          amount: number
+          created_at: string
+          fee_amount: number
+          id: string
+          net_amount: number
+          payout_method_id: string | null
+          provider_reference: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "withdrawal_requests"
           isOneToOne: true
           isSetofReturn: false
         }
