@@ -1,20 +1,15 @@
 import { useState } from "react";
-import { Bell, ChevronRight, Coins, Copy, Check, Pencil, X, Settings, ScanLine } from "lucide-react";
+import { ChevronRight, Copy, Check, Settings, ScanLine } from "lucide-react";
 import { motion } from "framer-motion";
-import { useProfile, useCoinWallet } from "@/lib/store";
-import { useAuth } from "@/lib/auth";
+import { useProfile } from "@/lib/store";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
-import ZappButton from "@/components/ZappButton";
 import QRCodeDisplay from "@/components/QRCodeDisplay";
 import QRScanner from "@/components/QRScanner";
 import SendMoneySheet from "@/components/SendMoneySheet";
 
 export default function Profile() {
   const profile = useProfile();
-  const { coinBalance } = useCoinWallet();
   const navigate = useNavigate();
   const [showQR, setShowQR] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -55,10 +50,11 @@ export default function Profile() {
           <span className="text-xl font-bold text-primary">{initial}</span>
         </div>
         <div className="flex-1">
-          <p className="font-bold">{profile?.full_name || "User"}</p>
-          <p className="text-sm text-muted-foreground">@{profile?.username || "user"}</p>
-          <p className="text-xs text-muted-foreground">{profile?.phone_number || ""}</p>
+          <p className="font-bold">{profile?.full_name || "Set your name"}</p>
+          <p className="text-sm text-muted-foreground">@{profile?.username || "username"}</p>
+          <p className="text-xs text-muted-foreground">{profile?.phone_number || "Add phone number"}</p>
         </div>
+        <button onClick={() => navigate("/settings")} className="text-xs text-primary font-semibold">Edit</button>
       </motion.div>
 
       {/* Zapp Pay QR */}
@@ -99,17 +95,6 @@ export default function Profile() {
           </button>
         </motion.div>
       )}
-
-      {/* ZappCoin Balance */}
-      <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15 }}
-        className="glass-card rounded-2xl p-4 mb-6 flex items-center justify-between cursor-pointer"
-        onClick={() => navigate("/earn")}>
-        <div className="flex items-center gap-2">
-          <Coins size={18} className="text-accent" />
-          <span className="text-sm font-semibold">{coinBalance.toLocaleString()} ZappCoins</span>
-        </div>
-        <ChevronRight size={16} className="text-muted-foreground" />
-      </motion.div>
 
       <QRScanner open={scannerOpen} onClose={() => setScannerOpen(false)} onScan={handleQRScan} />
       <SendMoneySheet open={sendOpen} onClose={() => { setSendOpen(false); setSendToUser(""); }} prefillUsername={sendToUser} />
