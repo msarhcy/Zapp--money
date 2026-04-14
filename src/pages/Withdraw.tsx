@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowDownToLine, Check, AlertCircle, Clock, Loader2, Banknote, Plus } from "lucide-react";
-import { useWallet } from "@/lib/store";
+import { ArrowDownToLine, Check, AlertCircle, Clock, Loader2, Banknote, Plus, ShieldAlert } from "lucide-react";
+import { useWallet, useProfile } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -69,11 +70,14 @@ const statusColors: Record<string, string> = {
 
 export default function Withdraw() {
   const wallet = useWallet();
+  const profile = useProfile();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: withdrawals = [], isLoading: withdrawalsLoading } = useWithdrawals();
   const { data: payoutMethods = [] } = usePayoutMethods();
   const { data: feeConfig } = useFeeConfig();
+  const kycStatus = (profile as any)?.kyc_status || "unverified";
   const [sheetOpen, setSheetOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [addMethodOpen, setAddMethodOpen] = useState(false);
@@ -150,6 +154,29 @@ export default function Withdraw() {
     <div className="min-h-screen pb-24 px-5 pt-12">
       <h1 className="text-xl font-bold tracking-tight mb-6">withdraw</h1>
 
+      {/* KYC Gate */}
+      {kycStatus !== "verified" && (
+        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+          className="glass-card rounded-2xl p-6 mb-6 border border-destructive/20">
+          <div className="flex items-start gap-3">
+            <ShieldAlert size={24} className="text-destructive shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-sm mb-1">KYC Verification Required</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                {kycStatus === "pending"
+                  ? "Your verification is being reviewed. You'll be able to withdraw once approved."
+                  : "You must verify your identity before you can make withdrawals. This helps us keep your account safe."}
+              </p>
+              {kycStatus !== "pending" && (
+                <ZappButton onClick={() => navigate("/profile")}>
+                  Verify Identity
+                </ZappButton>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
       {/* Balance card */}
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         className="glass-card rounded-2xl p-6 mb-6">
@@ -157,10 +184,10 @@ export default function Withdraw() {
         <p className="text-3xl font-extrabold tabular-nums tracking-tight mb-4">
           R {wallet.balance.toLocaleString("en-ZA", { minimumFractionDigits: 2 })}
         </p>
-        <ZappButton onClick={() => setSheetOpen(true)} disabled={wallet.balance < 20}>
+        <ZappButton onClick={() => setSheetOpen(true)} disabled={wallet.balance < 20 || kycStatus !== "verified"}>
           <ArrowDownToLine size={16} /> Withdraw Funds
         </ZappButton>
-        {wallet.balance < 20 && wallet.balance > 0 && (
+        {kycStatus === "verified" && wallet.balance < 20 && wallet.balance > 0 && (
           <p className="text-xs text-muted-foreground mt-2">Minimum withdrawal: R20</p>
         )}
       </motion.div>

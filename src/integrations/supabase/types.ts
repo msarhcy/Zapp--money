@@ -430,6 +430,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          kyc_status: string
           phone_number: string | null
           referral_code: string | null
           updated_at: string
@@ -442,6 +443,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          kyc_status?: string
           phone_number?: string | null
           referral_code?: string | null
           updated_at?: string
@@ -454,6 +456,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          kyc_status?: string
           phone_number?: string | null
           referral_code?: string | null
           updated_at?: string
@@ -833,6 +836,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          kyc_status: string
           phone_number: string | null
           referral_code: string | null
           updated_at: string

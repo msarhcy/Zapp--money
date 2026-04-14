@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Bell, TrendingUp, ArrowDownToLine, Wallet } from "lucide-react";
+import { Zap, Lightbulb, Gift, Send, Plus, Eye, EyeOff, Bell, TrendingUp, ArrowDownToLine, Wallet, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useWallet, useProfile } from "@/lib/store";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import TransactionItem from "@/components/TransactionItem";
@@ -48,6 +48,7 @@ export default function Home() {
   const displayName = profile?.username ? `@${profile.username}` : profile?.full_name || "user";
   const initial = (profile?.full_name?.[0] || profile?.username?.[0] || "Z").toUpperCase();
   const isNewUser = wallet.balance === 0 && wallet.transactions.length === 0;
+  const kycStatus = (profile as any)?.kyc_status || "unverified";
 
   return (
     <div className="min-h-screen pb-24 px-5 pt-12">
@@ -92,8 +93,39 @@ export default function Home() {
         </button>
       </motion.div>
 
+      {/* KYC Banner */}
+      {kycStatus !== "verified" && (
+        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.05 }}
+          className={`glass-card rounded-2xl p-4 mb-6 border flex items-start gap-3 ${
+            kycStatus === "pending" ? "border-yellow-500/30" : kycStatus === "rejected" ? "border-destructive/30" : "border-primary/20"
+          }`}>
+          {kycStatus === "pending" ? (
+            <ShieldCheck size={20} className="text-yellow-400 shrink-0 mt-0.5" />
+          ) : (
+            <ShieldAlert size={20} className="text-primary shrink-0 mt-0.5" />
+          )}
+          <div className="flex-1">
+            <p className="font-bold text-sm mb-0.5">
+              {kycStatus === "pending" ? "Verification in progress" : kycStatus === "rejected" ? "Verification rejected" : "Verify your identity"}
+            </p>
+            <p className="text-xs text-muted-foreground mb-2">
+              {kycStatus === "pending"
+                ? "We're reviewing your documents. This usually takes 24 hours."
+                : kycStatus === "rejected"
+                ? "Your verification was declined. Please try again."
+                : "Complete KYC verification to unlock withdrawals and higher limits."}
+            </p>
+            {kycStatus !== "pending" && (
+              <ZappButton onClick={() => navigate("/profile")}>
+                {kycStatus === "rejected" ? "Retry Verification" : "Verify Now"}
+              </ZappButton>
+            )}
+          </div>
+        </motion.div>
+      )}
+
       {/* New user CTA */}
-      {isNewUser && (
+      {isNewUser && kycStatus === "verified" && (
         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.05 }}
           className="glass-card rounded-2xl p-5 mb-6 border border-primary/20">
           <p className="font-bold text-sm mb-1">Welcome to Zapp! 🚀</p>
