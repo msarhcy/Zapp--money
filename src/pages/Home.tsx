@@ -116,7 +116,7 @@ export default function Home() {
                 : "Complete KYC verification to unlock withdrawals and higher limits."}
             </p>
             {kycStatus !== "pending" && (
-              <ZappButton size="sm" onClick={() => navigate("/profile")}>
+              <ZappButton onClick={() => navigate("/profile")}>
                 {kycStatus === "rejected" ? "Retry Verification" : "Verify Now"}
               </ZappButton>
             )}
