@@ -5,6 +5,7 @@ import { useEarnOpportunities, useEarnCompletions, useCompleteEarn } from "@/lib
 import { useDailyReward } from "@/lib/hooks/useDailyReward";
 import { useAcademyLessons, useLessonCompletions, useCompleteLesson } from "@/lib/hooks/useAcademy";
 import ZappButton from "@/components/ZappButton";
+import { useProfile as useProfileForReferral } from "@/lib/store";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -258,8 +259,7 @@ function OpportunitiesSection({
 }
 
 function ReferralSection() {
-  const { useProfile } = require("@/lib/store");
-  const profile = useProfile();
+  const profile = useProfileForReferral();
 
   return (
     <div className="mb-6">
