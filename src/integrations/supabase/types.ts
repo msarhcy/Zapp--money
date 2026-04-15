@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_lessons: {
+        Row: {
+          category: string
+          coin_reward: number
+          content_body: string | null
+          content_type: string
+          content_url: string | null
+          created_at: string
+          description: string | null
+          has_quiz: boolean
+          id: string
+          sort_order: number
+          status: string
+          title: string
+        }
+        Insert: {
+          category?: string
+          coin_reward?: number
+          content_body?: string | null
+          content_type?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          has_quiz?: boolean
+          id?: string
+          sort_order?: number
+          status?: string
+          title: string
+        }
+        Update: {
+          category?: string
+          coin_reward?: number
+          content_body?: string | null
+          content_type?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          has_quiz?: boolean
+          id?: string
+          sort_order?: number
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       coin_wallets: {
         Row: {
           balance: number
@@ -68,6 +113,30 @@ export type Database = {
           status?: string
           symbol?: string
           zc_rate?: number
+        }
+        Relationships: []
+      }
+      daily_rewards: {
+        Row: {
+          claimed_at: string
+          coin_reward: number
+          id: string
+          streak_day: number
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          coin_reward?: number
+          id?: string
+          streak_day?: number
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          coin_reward?: number
+          id?: string
+          streak_day?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -211,6 +280,101 @@ export type Database = {
         }
         Relationships: []
       }
+      feed_events: {
+        Row: {
+          amount: number | null
+          created_at: string
+          description: string | null
+          event_type: string
+          hide_amount: boolean
+          id: string
+          meta: Json | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          description?: string | null
+          event_type: string
+          hide_amount?: boolean
+          id?: string
+          meta?: Json | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          description?: string | null
+          event_type?: string
+          hide_amount?: boolean
+          id?: string
+          meta?: Json | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      feed_likes: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_likes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "feed_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feed_visibility_settings: {
+        Row: {
+          anonymous_mode: boolean
+          created_at: string
+          id: string
+          show_activity: boolean
+          show_amounts: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          anonymous_mode?: boolean
+          created_at?: string
+          id?: string
+          show_activity?: boolean
+          show_amounts?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          anonymous_mode?: boolean
+          created_at?: string
+          id?: string
+          show_activity?: boolean
+          show_amounts?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       international_transfers: {
         Row: {
           completed_at: string | null
@@ -275,6 +439,38 @@ export type Database = {
             columns: ["corridor_id"]
             isOneToOne: false
             referencedRelation: "transfer_corridors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_completions: {
+        Row: {
+          coin_reward: number
+          completed_at: string
+          id: string
+          lesson_id: string
+          user_id: string
+        }
+        Insert: {
+          coin_reward?: number
+          completed_at?: string
+          id?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          coin_reward?: number
+          completed_at?: string
+          id?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_completions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
             referencedColumns: ["id"]
           },
         ]
@@ -489,6 +685,36 @@ export type Database = {
         }
         Relationships: []
       }
+      rewarded_ad_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          provider: string
+          provider_reference: string | null
+          reward_amount: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          reward_amount?: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          reward_amount?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       survey_completions: {
         Row: {
           completed_at: string
@@ -652,6 +878,36 @@ export type Database = {
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_streaks: {
+        Row: {
+          created_at: string
+          current_streak: number
+          id: string
+          last_claim_date: string | null
+          longest_streak: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_claim_date?: string | null
+          longest_streak?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_claim_date?: string | null
+          longest_streak?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -867,6 +1123,38 @@ export type Database = {
           to: "transactions"
           isOneToOne: false
           isSetofReturn: true
+        }
+      }
+      claim_daily_reward: {
+        Args: never
+        Returns: {
+          claimed_at: string
+          coin_reward: number
+          id: string
+          streak_day: number
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "daily_rewards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      complete_academy_lesson: {
+        Args: { p_lesson_id: string }
+        Returns: {
+          coin_reward: number
+          completed_at: string
+          id: string
+          lesson_id: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "lesson_completions"
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       complete_earn_opportunity: {
