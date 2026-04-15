@@ -1,0 +1,62 @@
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+export function useAcademyLessons() {
+  const { data: lessons = [], isLoading } = useQuery({
+    queryKey: ["academy_lessons"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academy_lessons")
+        .select("*")
+        .eq("status", "active")
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const categories = [...new Set(lessons.map((l) => l.category))];
+  return { lessons, categories, isLoading };
+}
+
+export function useLessonCompletions() {
+  const { user } = useAuth();
+
+  const { data: completions = [] } = useQuery({
+    queryKey: ["lesson_completions", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("lesson_completions")
+        .select("*")
+        .eq("user_id", user!.id);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const completedIds = new Set(completions.map((c) => c.lesson_id));
+  return { completions, completedIds };
+}
+
+export function useCompleteLesson() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (lessonId: string) => {
+      const { data, error } = await supabase.rpc("complete_academy_lesson", {
+        p_lesson_id: lessonId,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["lesson_completions", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["wallet", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["feed_events"] });
+    },
+  });
+}
