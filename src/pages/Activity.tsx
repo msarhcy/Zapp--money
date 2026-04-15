@@ -11,6 +11,7 @@ const FILTERS = [
   { key: "transfer", label: "Transfers" },
   { key: "withdrawal", label: "Withdrawals" },
   { key: "topup", label: "Top Ups" },
+  { key: "coin_conversion", label: "Conversions" },
 ];
 
 export default function Activity() {
