@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus, Coins, Globe, Route, DollarSign, ArrowDownToLine } from "lucide-react";
+import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus, Coins, Globe, Route, DollarSign, ArrowDownToLine, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useAdminTransactions, useAdminProfiles, useAdminNetworks, useAdminVoucherBrands, useAdminSurveys } from "@/lib/hooks/useAdmin";
 import ZappButton from "@/components/ZappButton";
@@ -11,8 +11,9 @@ import CurrenciesTab from "./tabs/CurrenciesTab";
 import CorridorsTab from "./tabs/CorridorsTab";
 import FeesTab from "./tabs/FeesTab";
 import WithdrawalsTab from "./tabs/WithdrawalsTab";
+import KYCTab from "./tabs/KYCTab";
 
-type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users" | "earn" | "currencies" | "corridors" | "fees" | "withdrawals";
+type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users" | "earn" | "currencies" | "corridors" | "fees" | "withdrawals" | "kyc";
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
@@ -26,6 +27,7 @@ const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "corridors", label: "Corridors", icon: Route },
   { id: "fees", label: "Fees", icon: DollarSign },
   { id: "withdrawals", label: "Withdrawals", icon: ArrowDownToLine },
+  { id: "kyc", label: "KYC", icon: ShieldCheck },
 ];
 
 export default function AdminDashboard() {
@@ -75,6 +77,7 @@ export default function AdminDashboard() {
         {activeTab === "corridors" && <CorridorsTab />}
         {activeTab === "fees" && <FeesTab />}
         {activeTab === "withdrawals" && <WithdrawalsTab />}
+        {activeTab === "kyc" && <KYCTab />}
       </div>
     </div>
   );
