@@ -11,6 +11,7 @@ import Home from "@/pages/Home";
 import Buy from "@/pages/Buy";
 import Vouchers from "@/pages/Vouchers";
 import Earn from "@/pages/Earn";
+import Academy from "@/pages/Academy";
 import Transfer from "@/pages/Transfer";
 import Feed from "@/pages/Feed";
 import Withdraw from "@/pages/Withdraw";
@@ -83,6 +84,7 @@ function AppRoutes() {
           <Route path="/buy" element={<ProtectedRoute><Buy /></ProtectedRoute>} />
           <Route path="/vouchers" element={<ProtectedRoute><Vouchers /></ProtectedRoute>} />
           <Route path="/earn" element={<ProtectedRoute><Earn /></ProtectedRoute>} />
+          <Route path="/academy" element={<ProtectedRoute><Academy /></ProtectedRoute>} />
           <Route path="/transfer" element={<ProtectedRoute><Transfer /></ProtectedRoute>} />
           <Route path="/feed" element={<ProtectedRoute><Feed /></ProtectedRoute>} />
           <Route path="/withdraw" element={<ProtectedRoute><Withdraw /></ProtectedRoute>} />

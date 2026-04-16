@@ -25,6 +25,8 @@ export type Database = {
           description: string | null
           has_quiz: boolean
           id: string
+          min_time_seconds: number
+          quiz_pass_required: boolean
           sort_order: number
           status: string
           title: string
@@ -39,6 +41,8 @@ export type Database = {
           description?: string | null
           has_quiz?: boolean
           id?: string
+          min_time_seconds?: number
+          quiz_pass_required?: boolean
           sort_order?: number
           status?: string
           title: string
@@ -53,11 +57,51 @@ export type Database = {
           description?: string | null
           has_quiz?: boolean
           id?: string
+          min_time_seconds?: number
+          quiz_pass_required?: boolean
           sort_order?: number
           status?: string
           title?: string
         }
         Relationships: []
+      }
+      academy_quizzes: {
+        Row: {
+          correct_index: number
+          created_at: string
+          id: string
+          lesson_id: string
+          options: Json
+          question: string
+          sort_order: number
+        }
+        Insert: {
+          correct_index?: number
+          created_at?: string
+          id?: string
+          lesson_id: string
+          options?: Json
+          question: string
+          sort_order?: number
+        }
+        Update: {
+          correct_index?: number
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          options?: Json
+          question?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_quizzes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       coin_wallets: {
         Row: {
@@ -660,6 +704,51 @@ export type Database = {
           username?: string | null
         }
         Relationships: []
+      }
+      quiz_answers: {
+        Row: {
+          created_at: string
+          id: string
+          is_correct: boolean
+          lesson_id: string
+          quiz_id: string
+          selected_index: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          lesson_id: string
+          quiz_id: string
+          selected_index: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          lesson_id?: string
+          quiz_id?: string
+          selected_index?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_answers_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_answers_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "academy_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       referrals: {
         Row: {

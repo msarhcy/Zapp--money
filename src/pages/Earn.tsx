@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Clock, Check, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2, TrendingUp, PlayCircle, GraduationCap, Flame } from "lucide-react";
+import { Clock, Check, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2, TrendingUp, PlayCircle, GraduationCap, Flame, ChevronRight } from "lucide-react";
 import { useEarnOpportunities, useEarnCompletions, useCompleteEarn } from "@/lib/hooks/useEarn";
 import { useDailyReward } from "@/lib/hooks/useDailyReward";
-import { useAcademyLessons, useLessonCompletions, useCompleteLesson } from "@/lib/hooks/useAcademy";
+import { useAcademyLessons, useLessonCompletions } from "@/lib/hooks/useAcademy";
+import { Progress } from "@/components/ui/progress";
 import ZappButton from "@/components/ZappButton";
 import { useProfile as useProfileForReferral } from "@/lib/store";
 import { toast } from "sonner";
@@ -290,20 +292,11 @@ function ReferralSection() {
 function AcademySection() {
   const { lessons, isLoading } = useAcademyLessons();
   const { completedIds } = useLessonCompletions();
-  const completeLesson = useCompleteLesson();
-  const [activeLesson, setActiveLesson] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const handleComplete = async (lessonId: string) => {
-    setActiveLesson(lessonId);
-    try {
-      await completeLesson.mutateAsync(lessonId);
-      toast.success("Lesson completed! Wallet credited 🎓");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to complete");
-    } finally {
-      setActiveLesson(null);
-    }
-  };
+  const totalLessons = lessons.length;
+  const completedCount = lessons.filter(l => completedIds.has(l.id)).length;
+  const progressPct = totalLessons > 0 ? (completedCount / totalLessons) * 100 : 0;
 
   return (
     <div className="mb-6">
@@ -314,41 +307,20 @@ function AcademySection() {
         <div className="flex justify-center py-6">
           <Loader2 size={20} className="animate-spin text-muted-foreground" />
         </div>
-      ) : lessons.length === 0 ? (
-        <div className="glass-card rounded-2xl p-8 text-center">
-          <GraduationCap size={28} className="text-muted-foreground/30 mx-auto mb-2" />
-          <p className="text-sm font-semibold mb-1">Academy coming soon</p>
-          <p className="text-xs text-muted-foreground">Lessons are being prepared. Check back soon!</p>
-        </div>
       ) : (
-        <div className="space-y-3">
-          {lessons.map((lesson) => {
-            const done = completedIds.has(lesson.id);
-            const rewardValue = Number(lesson.coin_reward) / 100;
-            return (
-              <div key={lesson.id} className={`glass-card rounded-2xl p-5 ${done ? "opacity-50" : ""}`}>
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-foreground/5 px-2 py-0.5 rounded-full">
-                      {lesson.category}
-                    </span>
-                    <p className="font-bold text-sm mt-1">{lesson.title}</p>
-                    {lesson.description && <p className="text-xs text-muted-foreground mt-0.5">{lesson.description}</p>}
-                  </div>
-                  <p className="text-sm font-bold text-accent ml-3">R{rewardValue.toFixed(2)}</p>
-                </div>
-                <div className="flex items-center justify-between mt-3">
-                  <span className="text-[10px] text-muted-foreground capitalize">{lesson.content_type}</span>
-                  <ZappButton onClick={() => handleComplete(lesson.id)}
-                    loading={activeLesson === lesson.id && completeLesson.isPending}
-                    disabled={done || completeLesson.isPending}>
-                    {done ? "Completed" : "Start Lesson"}
-                  </ZappButton>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <button onClick={() => navigate("/academy")} className="w-full text-left glass-card rounded-2xl p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+              <GraduationCap size={24} className="text-primary" />
+            </div>
+            <div className="flex-1">
+              <p className="font-bold text-sm">Zapp Academy</p>
+              <p className="text-xs text-muted-foreground">{completedCount}/{totalLessons} lessons · Earn up to R12+</p>
+            </div>
+            <ChevronRight size={18} className="text-muted-foreground" />
+          </div>
+          <Progress value={progressPct} className="h-2" />
+        </button>
       )}
     </div>
   );

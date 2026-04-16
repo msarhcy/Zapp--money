@@ -16,7 +16,15 @@ export function useAcademyLessons() {
     },
   });
 
-  const categories = [...new Set(lessons.map((l) => l.category))];
+  // Preserve category order from sort_order
+  const seen = new Set<string>();
+  const categories: string[] = [];
+  for (const l of lessons) {
+    if (!seen.has(l.category)) {
+      seen.add(l.category);
+      categories.push(l.category);
+    }
+  }
   return { lessons, categories, isLoading };
 }
 
@@ -57,6 +65,49 @@ export function useCompleteLesson() {
       queryClient.invalidateQueries({ queryKey: ["wallet", user?.id] });
       queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] });
       queryClient.invalidateQueries({ queryKey: ["feed_events"] });
+    },
+  });
+}
+
+export function useAcademyQuizzes(lessonId: string) {
+  const { data: quizzes = [], isLoading } = useQuery({
+    queryKey: ["academy_quizzes", lessonId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academy_quizzes")
+        .select("*")
+        .eq("lesson_id", lessonId)
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!lessonId,
+  });
+
+  return { quizzes, isLoading };
+}
+
+export function useSubmitQuizAnswer() {
+  return useMutation({
+    mutationFn: async ({
+      quizId,
+      lessonId,
+      selectedIndex,
+      isCorrect,
+    }: {
+      quizId: string;
+      lessonId: string;
+      selectedIndex: number;
+      isCorrect: boolean;
+    }) => {
+      const { error } = await supabase.from("quiz_answers").insert({
+        quiz_id: quizId,
+        lesson_id: lessonId,
+        selected_index: selectedIndex,
+        is_correct: isCorrect,
+        user_id: (await supabase.auth.getUser()).data.user!.id,
+      });
+      if (error) throw error;
     },
   });
 }
