@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Clock, Check, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2, TrendingUp, PlayCircle, GraduationCap, Flame } from "lucide-react";
+import { Clock, Check, Trophy, ClipboardList, Gift, Users, Sparkles, Zap, Loader2, TrendingUp, PlayCircle, GraduationCap, Flame, ChevronRight } from "lucide-react";
 import { useEarnOpportunities, useEarnCompletions, useCompleteEarn } from "@/lib/hooks/useEarn";
 import { useDailyReward } from "@/lib/hooks/useDailyReward";
-import { useAcademyLessons, useLessonCompletions, useCompleteLesson } from "@/lib/hooks/useAcademy";
+import { useAcademyLessons, useLessonCompletions } from "@/lib/hooks/useAcademy";
+import { Progress } from "@/components/ui/progress";
 import ZappButton from "@/components/ZappButton";
 import { useProfile as useProfileForReferral } from "@/lib/store";
 import { toast } from "sonner";
