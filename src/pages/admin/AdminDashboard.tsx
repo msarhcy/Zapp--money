@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus, Coins, Globe, Route, DollarSign, ArrowDownToLine, ShieldCheck } from "lucide-react";
+import { BarChart3, ShoppingCart, Wifi, ClipboardList, Users, LogOut, ChevronRight, ToggleLeft, ToggleRight, Plus, Coins, Globe, Route, DollarSign, ArrowDownToLine, ShieldCheck, GraduationCap } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useAdminTransactions, useAdminProfiles, useAdminNetworks, useAdminVoucherBrands, useAdminSurveys } from "@/lib/hooks/useAdmin";
 import ZappButton from "@/components/ZappButton";
@@ -12,14 +12,16 @@ import CorridorsTab from "./tabs/CorridorsTab";
 import FeesTab from "./tabs/FeesTab";
 import WithdrawalsTab from "./tabs/WithdrawalsTab";
 import KYCTab from "./tabs/KYCTab";
+import AcademyTab from "./tabs/AcademyTab";
 
-type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users" | "earn" | "currencies" | "corridors" | "fees" | "withdrawals" | "kyc";
+type Tab = "overview" | "transactions" | "networks" | "vouchers" | "surveys" | "users" | "earn" | "currencies" | "corridors" | "fees" | "withdrawals" | "kyc" | "academy";
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
   { id: "transactions", label: "Transactions", icon: ClipboardList },
   { id: "users", label: "Users", icon: Users },
   { id: "earn", label: "Earn", icon: Coins },
+  { id: "academy", label: "Academy", icon: GraduationCap },
   { id: "networks", label: "Networks", icon: Wifi },
   { id: "vouchers", label: "Vouchers", icon: ShoppingCart },
   { id: "surveys", label: "Surveys", icon: ClipboardList },
@@ -78,6 +80,7 @@ export default function AdminDashboard() {
         {activeTab === "fees" && <FeesTab />}
         {activeTab === "withdrawals" && <WithdrawalsTab />}
         {activeTab === "kyc" && <KYCTab />}
+        {activeTab === "academy" && <AcademyTab />}
       </div>
     </div>
   );

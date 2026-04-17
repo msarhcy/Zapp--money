@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import ZappButton from "@/components/ZappButton";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import BadgesGrid from "@/components/BadgesGrid";
 
 const CATEGORY_ICONS: Record<string, string> = {
   "Getting Started": "🧠",
@@ -112,6 +113,11 @@ export default function Academy() {
             <p className="text-xs font-semibold text-accent">Academy Complete! You're a Zapp Pro 🎉</p>
           </div>
         )}
+      </div>
+
+      {/* Badges & Gamification */}
+      <div className="mb-6">
+        <BadgesGrid />
       </div>
 
       {/* Categories */}

@@ -103,6 +103,48 @@ export type Database = {
           },
         ]
       }
+      badges: {
+        Row: {
+          bonus_reward: number
+          code: string
+          color_class: string
+          created_at: string
+          criteria: Json
+          description: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+          status: string
+        }
+        Insert: {
+          bonus_reward?: number
+          code: string
+          color_class?: string
+          created_at?: string
+          criteria?: Json
+          description: string
+          icon?: string
+          id?: string
+          name: string
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          bonus_reward?: number
+          code?: string
+          color_class?: string
+          created_at?: string
+          criteria?: Json
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          status?: string
+        }
+        Relationships: []
+      }
       coin_wallets: {
         Row: {
           balance: number
@@ -953,6 +995,38 @@ export type Database = {
           },
         ]
       }
+      user_badges: {
+        Row: {
+          awarded_at: string
+          badge_id: string
+          bonus_paid: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          awarded_at?: string
+          badge_id: string
+          bonus_paid?: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          badge_id?: string
+          bonus_paid?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1297,6 +1371,22 @@ export type Database = {
           to: "transactions"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      evaluate_user_badges: {
+        Args: never
+        Returns: {
+          awarded_at: string
+          badge_id: string
+          bonus_paid: number
+          id: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "user_badges"
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       get_wallet_balance: { Args: { p_user_id: string }; Returns: number }
