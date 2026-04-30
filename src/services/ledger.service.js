@@ -2,21 +2,23 @@ import { db } from "../db/index.js";
 import { broadcast } from "../realtime/socket.server.js";
 import crypto from "crypto";
 
-/* =========================================================
-   ID GENERATOR (FINTECH SAFE + TRACEABLE)
-========================================================= */
 function generateId(prefix = "txn") {
   return `${prefix}_${crypto.randomUUID()}`;
 }
 
-/* =========================================================
-   IDEMPOTENCY STORE (PROD → REDIS / DB)
-========================================================= */
-const idempotencyCache = new Map();
+let idempotencyTableReady = false;
+async function ensureIdempotencyTable(executor = db) {
+  if (idempotencyTableReady) return;
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS idempotency_keys (
+      key TEXT PRIMARY KEY,
+      transaction_id TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+  idempotencyTableReady = true;
+}
 
-/* =========================================================
-   SANITIZATION LAYER
-========================================================= */
 function sanitize(data) {
   return {
     type: String(data.type || "").trim(),
@@ -29,9 +31,6 @@ function sanitize(data) {
   };
 }
 
-/* =========================================================
-   VALIDATION ENGINE
-========================================================= */
 function validate(tx) {
   if (!tx.type) throw new Error("MISSING_TRANSACTION_TYPE");
   if (!tx.amount || tx.amount <= 0) throw new Error("INVALID_AMOUNT");
@@ -39,68 +38,41 @@ function validate(tx) {
   return true;
 }
 
-/* =========================================================
-   CREATE TRANSACTION (LEDGER CORE v6 - REAL TIME)
-========================================================= */
-export async function createTransaction(data, idempotencyKey = null) {
+export async function createTransaction(data, idempotencyKey = null, executor = db) {
   const clean = sanitize(data);
 
-  /* -----------------------------
-     IDEMPOTENCY CHECK
-  ------------------------------ */
-  if (idempotencyKey && idempotencyCache.has(idempotencyKey)) {
-    const cached = idempotencyCache.get(idempotencyKey);
-
-    // 🔥 REAL-TIME EMIT (CACHED RESPONSE)
-    broadcast("transaction.cached", cached);
-
-    return {
-      ...cached,
-      cached: true,
-    };
+  if (idempotencyKey) {
+    await ensureIdempotencyTable(executor);
+    const prior = await executor.query(
+      `SELECT l.* FROM idempotency_keys i JOIN ledger l ON l.id = i.transaction_id WHERE i.key = $1 LIMIT 1`,
+      [idempotencyKey]
+    );
+    if (prior.rows.length) {
+      broadcast("transaction.cached", prior.rows[0]);
+      return { ...prior.rows[0], cached: true };
+    }
   }
 
-  /* -----------------------------
-     VALIDATION
-  ------------------------------ */
   validate(clean);
 
-  /* -----------------------------
-     CREATE LEDGER ENTRY
-  ------------------------------ */
-  const result = await db.query(
-    `
-    INSERT INTO ledger (
-      id,
-      type,
-      amount,
-      currency,
-      from_account,
-      to_account,
-      status,
-      risk_score,
-      created_at
+  const result = await executor.query(
+    `INSERT INTO ledger (
+      id, type, amount, currency, from_account, to_account, status, risk_score, created_at
     )
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW())
-    RETURNING *
-    `,
-    [
-      generateId(),
-      clean.type,
-      clean.amount,
-      clean.currency,
-      clean.from,
-      clean.to,
-      clean.status,
-      clean.risk,
-    ]
+    RETURNING *`,
+    [generateId(), clean.type, clean.amount, clean.currency, clean.from, clean.to, clean.status, clean.risk]
   );
 
   const transaction = result.rows[0];
 
-  /* =========================================================
-     🚀 REAL-TIME EVENT STREAM (THIS IS YOUR STRIPE RADAR CORE)
-  ========================================================= */
+  if (idempotencyKey) {
+    await ensureIdempotencyTable(executor);
+    await executor.query(
+      `INSERT INTO idempotency_keys (key, transaction_id) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING`,
+      [idempotencyKey, transaction.id]
+    );
+  }
 
   broadcast("transaction.created", {
     id: transaction.id,
@@ -114,22 +86,12 @@ export async function createTransaction(data, idempotencyKey = null) {
     timestamp: transaction.created_at,
   });
 
-  /* -----------------------------
-     FRAUD SIGNAL EVENT
-  ------------------------------ */
   if (transaction.risk_score > 0.7) {
     broadcast("fraud.alert", {
       transactionId: transaction.id,
       risk: transaction.risk_score,
       level: "HIGH",
     });
-  }
-
-  /* -----------------------------
-     IDEMPOTENCY STORE
-  ------------------------------ */
-  if (idempotencyKey) {
-    idempotencyCache.set(idempotencyKey, transaction);
   }
 
   return transaction;

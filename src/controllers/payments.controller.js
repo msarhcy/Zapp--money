@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { broadcast } from "../realtime/socket.server.js";
+import { fraudScore, learnFraud, classifyRisk } from "../services/fraudAI.service.js";
+import { MoneyEngine } from "../core/moneyEngine.js";
+
+const chargeSchema = z.object({
+  amount: z.number().positive(),
+  currency: z.string().min(3).max(3),
+  from: z.string().min(2),
+  to: z.string().min(2),
+  velocity: z.number().nonnegative().default(1),
+  countryRisk: z.number().min(0).max(1).default(0),
+  entityId: z.string().min(1).optional(),
+}).refine((data) => data.from !== data.to, {
+  message: "SELF_TRANSFER_NOT_ALLOWED",
+  path: ["to"],
+});
+
+export async function charge(req, res) {
+  const parsed = chargeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: "INVALID_REQUEST", details: parsed.error.flatten() });
+  }
+
+  const { amount, currency, from, to, velocity, countryRisk, entityId } = parsed.data;
+
+
+  const risk = await fraudScore({ amount, velocity, countryRisk, entityId });
+  const riskLevel = classifyRisk(risk);
+
+  if (riskLevel === "HIGH") {
+    await learnFraud({ entityId, amount, velocity, countryRisk, risk, outcome: "declined" });
+    broadcast("fraud_alert", { entityId, amount, risk, riskLevel, status: "DECLINED" });
+    return res.json({ success: false, status: "DECLINED_FRAUD_AI", risk, riskLevel });
+  }
+
+  const idempotencyKey = req.headers["idempotency-key"] || null;
+  const result = await MoneyEngine.createTransaction({ type: "charge", amount, currency, from, to, risk }, idempotencyKey);
+
+  broadcast("payment_created", { transaction: result.transaction, risk, riskLevel });
+  broadcast("settlement_queued", {
+    transactionId: result.transaction.id,
+    status: "PENDING",
+    settlementId: result.settlement?.id,
+  });
+
+  await learnFraud({ entityId, amount, velocity, countryRisk, risk, outcome: "approved" });
+
+  return res.json({
+    success: true,
+    transaction: result.transaction,
+    risk,
+    riskLevel,
+    settlement: "queued",
+  });
+}
