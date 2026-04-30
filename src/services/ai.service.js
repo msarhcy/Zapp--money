@@ -1,12 +1,6 @@
-import axios from "axios";
+import { scoreRoute as scoreRouteAdapter } from "./aiAdapter.js";
 
 export async function scoreRoute({ cost, speed, reliability, liquidity }) {
-  const res = await axios.post("http://localhost:4000/score-route", {
-    cost,
-    speed,
-    reliability,
-    liquidity,
-  });
-
-  return res.data.score;
+  const result = await scoreRouteAdapter({ cost, speed, reliability, liquidity });
+  return result.score;
 }
