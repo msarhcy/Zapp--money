@@ -19,11 +19,8 @@ This project integrates:
 ---
 
 ## 🔗 Live Project
-Frontend (Lovable):
-https://lovable.dev/projects/YOUR_PROJECT_ID
 
-Backend (API):
-[ADD YOUR BACKEND URL HERE]
+
 
 ---
 
