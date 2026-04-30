@@ -12,24 +12,38 @@ async function processPending(limit = 50) {
   );
 
   const results = [];
+
   for (const row of pending.rows) {
     try {
       const result = await MoneyEngine.settleTransaction(row.transaction_id);
       results.push({ transactionId: row.transaction_id, ...result });
     } catch (error) {
-      console.error("Worker settlement error:", { transactionId: row.transaction_id, error: error.message });
-      results.push({ transactionId: row.transaction_id, success: false, error: error.message });
+      console.error("Worker settlement error:", {
+        transactionId: row.transaction_id,
+        error: error.message,
+      });
+      results.push({
+        transactionId: row.transaction_id,
+        success: false,
+        error: error.message,
+      });
     }
   }
 
-  broadcast("settlement_batch_completed", { processed: results.length, results });
+  broadcast("settlement_batch_completed", {
+    processed: results.length,
+    results,
+  });
+
   return results;
 }
 
 let running = false;
+
 async function loop() {
   if (running) return;
   running = true;
+
   try {
     await processPending();
   } catch (error) {
