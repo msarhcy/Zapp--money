@@ -5,7 +5,7 @@ import { MoneyEngine } from "../core/moneyEngine.js";
 async function processPending(limit = 50) {
   const pending = await db.query(
     `SELECT transaction_id FROM settlement_queue
-     WHERE status IN ('PENDING','FAILED') AND retry_count < 5
+     WHERE status = 'PENDING' AND retry_count < 5
      ORDER BY created_at ASC
      LIMIT $1`,
     [limit]
@@ -13,8 +13,13 @@ async function processPending(limit = 50) {
 
   const results = [];
   for (const row of pending.rows) {
-    const result = await MoneyEngine.settleTransaction(row.transaction_id);
-    results.push({ transactionId: row.transaction_id, ...result });
+    try {
+      const result = await MoneyEngine.settleTransaction(row.transaction_id);
+      results.push({ transactionId: row.transaction_id, ...result });
+    } catch (error) {
+      console.error("Worker settlement error:", { transactionId: row.transaction_id, error: error.message });
+      results.push({ transactionId: row.transaction_id, success: false, error: error.message });
+    }
   }
 
   broadcast("settlement_batch_completed", { processed: results.length, results });
@@ -27,6 +32,8 @@ async function loop() {
   running = true;
   try {
     await processPending();
+  } catch (error) {
+    console.error("Worker loop error:", error.message);
   } finally {
     running = false;
   }

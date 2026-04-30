@@ -1,17 +1,34 @@
+import { z } from "zod";
 import { broadcast } from "../realtime/socket.server.js";
 import { fraudScore, learnFraud, classifyRisk } from "../services/fraudAI.service.js";
+import { hasSufficientFunds } from "../services/balance.service.js";
 import { MoneyEngine } from "../core/moneyEngine.js";
 
+const chargeSchema = z.object({
+  amount: z.number().positive(),
+  currency: z.string().min(3).max(3),
+  from: z.string().min(2),
+  to: z.string().min(2),
+  velocity: z.number().nonnegative().default(1),
+  countryRisk: z.number().min(0).max(1).default(0),
+  entityId: z.string().min(1).optional(),
+}).refine((data) => data.from !== data.to, {
+  message: "SELF_TRANSFER_NOT_ALLOWED",
+  path: ["to"],
+});
+
 export async function charge(req, res) {
-  const {
-    amount,
-    currency,
-    from,
-    to,
-    velocity = 1,
-    countryRisk = 0,
-    entityId,
-  } = req.body;
+  const parsed = chargeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: "INVALID_REQUEST", details: parsed.error.flatten() });
+  }
+
+  const { amount, currency, from, to, velocity, countryRisk, entityId } = parsed.data;
+
+  const enoughBalance = await hasSufficientFunds(from, amount, currency);
+  if (!enoughBalance) {
+    return res.status(400).json({ success: false, error: "INSUFFICIENT_FUNDS" });
+  }
 
   const risk = await fraudScore({ amount, velocity, countryRisk, entityId });
   const riskLevel = classifyRisk(risk);
@@ -23,10 +40,7 @@ export async function charge(req, res) {
   }
 
   const idempotencyKey = req.headers["idempotency-key"] || null;
-  const result = await MoneyEngine.createTransaction(
-    { type: "charge", amount, currency, from, to, risk },
-    idempotencyKey
-  );
+  const result = await MoneyEngine.createTransaction({ type: "charge", amount, currency, from, to, risk }, idempotencyKey);
 
   broadcast("payment_created", { transaction: result.transaction, risk, riskLevel });
   broadcast("settlement_queued", {
