@@ -1,7 +1,7 @@
 import { db } from "../db/index.js";
 import { broadcast } from "../realtime/socket.server.js";
 import { createTransaction as createLedgerTransaction } from "../services/ledger.service.js";
-import * as LedgerEngine from "./ledgerEngine.js";
+import { debit, credit, getBalance, assertDoubleEntry } from "../services/ledger.service.js";
 
 const STATUS = { PENDING: "PENDING", PROCESSING: "PROCESSING", SETTLED: "SETTLED", FAILED: "FAILED" };
 
@@ -82,13 +82,13 @@ async function settleOnce(transactionId) {
       throw new Error("INVALID_SETTLEMENT_REQUEST");
     }
 
-    const fromBalanceCents = await LedgerEngine.getBalance(job.from_account, job.currency, client);
+    const fromBalanceCents = await getBalance(job.from_account, job.currency, client);
     const amountCents = Math.round(Number(job.amount) * 100);
     if (fromBalanceCents < amountCents) throw new Error("INSUFFICIENT_FUNDS");
 
-    await LedgerEngine.debit(job.from_account, Number(job.amount), transactionId, job.currency, client);
-    await LedgerEngine.credit(job.to_account, Number(job.amount), transactionId, job.currency, client);
-    await LedgerEngine.assertDoubleEntry(transactionId, client);
+    await debit(job.from_account, Number(job.amount), transactionId, job.currency, client);
+    await credit(job.to_account, Number(job.amount), transactionId, job.currency, client);
+    await assertDoubleEntry(transactionId, client);
 
     await client.query(
       `UPDATE settlement_queue SET status = $1, processed_at = NOW(), updated_at = NOW(), last_error = NULL

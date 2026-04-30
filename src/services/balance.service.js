@@ -1,4 +1,4 @@
-import { getBalance as getLedgerBalance } from "../core/ledgerEngine.js";
+import { getBalance as getLedgerBalance } from "./ledger.service.js";
 
 export async function getBalance(userId, currency = "ZAR", client = null) {
   return getLedgerBalance(userId, currency, client || undefined);
