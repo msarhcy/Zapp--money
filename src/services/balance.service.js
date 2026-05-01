@@ -1,5 +1,6 @@
-import { db } from "../db/index.js";
+import { getBalance as getLedgerBalance } from "./ledger.service.js";
 
+<<<<<<< HEAD
 function getExecutor(client = null) {
   return client || db;
 }
@@ -78,3 +79,13 @@ export async function hasSufficientFunds(userId, amount, currency = "USD") {
   const acc = await getAccount(userId, currency);
   return Number(acc.available_balance) >= amount;
 }
+=======
+export async function getBalance(userId, currency = "ZAR", client = null) {
+  return getLedgerBalance(userId, currency, client || undefined);
+}
+
+export async function hasSufficientFunds(userId, amount, currency = "ZAR", client = null) {
+  const balanceCents = await getBalance(userId, currency, client);
+  return balanceCents >= Math.round(Number(amount) * 100);
+}
+>>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
