@@ -7,6 +7,16 @@ import aiRoutes from "./routes/ai.routes.js";
 import webhookRoutes from "./routes/webhooks.routes.js";
 
 import { initSocket } from "./realtime/socket.server.js";
+import { initStreamProcessor } from "./stream/streamProcessor.js";
+import { initTrainingDataCollector } from "./ml/trainingDataCollector.js";
+import { startMlRetrainWorker } from "./workers/mlRetrainWorker.js";
+import { initBrainOrchestrator } from "./brain/brainOrchestrator.js";
+import { initDecisionAuditor } from "./brain/decisionAuditor.js";
+import { initTreasuryEngine } from "./liquidity/treasuryEngine.js";
+import { initKillSwitch } from "./governance/killSwitch.js";
+import { initMeshOrchestrator } from "./mesh/meshOrchestrator.js";
+import { initTreasuryBrain } from "./treasury/treasuryBrain.js";
+import { initSettlementScheduler } from "./settlement/settlementScheduler.js";
 
 /* =========================================================
    CONFIG
@@ -22,6 +32,16 @@ const server = http.createServer(app);
    INIT REAL-TIME SOCKET ENGINE
 ========================================================= */
 initSocket(server); // ✅ no assignment needed
+initStreamProcessor();
+initTrainingDataCollector();
+startMlRetrainWorker();
+initBrainOrchestrator();
+initDecisionAuditor();
+initTreasuryEngine();
+initKillSwitch();
+initMeshOrchestrator();
+initTreasuryBrain();
+initSettlementScheduler();
 
 /* =========================================================
    ROUTES (ORDER MATTERS)
