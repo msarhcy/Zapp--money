@@ -6,6 +6,8 @@ import { hasSufficientFunds } from "../services/balance.service.js";
 =======
 >>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
 import { MoneyEngine } from "../core/moneyEngine.js";
+import { eventBus } from "../events/eventBus.js";
+import { EVENT_TYPES } from "../events/eventTypes.js";
 
 const chargeSchema = z.object({
   amount: z.number().positive(),
@@ -36,6 +38,15 @@ export async function charge(req, res) {
 
   const risk = await fraudScore({ amount, velocity, countryRisk, entityId });
   const riskLevel = classifyRisk(risk);
+  eventBus.emit(EVENT_TYPES.FRAUD_SCORE_GENERATED, {
+    amount,
+    currency,
+    entityId: entityId || null,
+    risk,
+    riskLevel,
+    velocity,
+    countryRisk,
+  });
 
   if (riskLevel === "HIGH") {
     await learnFraud({ entityId, amount, velocity, countryRisk, risk, outcome: "declined" });
