@@ -6,6 +6,11 @@ import { partitionCoordinator } from "./partitionCoordinator.js";
 import { admitEvent } from "../consensusBridge/consensusAdmissionController.js";
 import { consensusQueueBridge } from "../consensusBridge/consensusQueueBridge.js";
 import { finalityStateTracker } from "../consensusBridge/finalityStateTracker.js";
+import { buildProposal } from "../consensus/consensusProposalEngine.js";
+import { validatorNetwork } from "../consensus/validatorNetwork.js";
+import { resolveQuorum } from "../consensus/quorumEngine.js";
+import { detectFraud } from "../consensus/fraudProofEngine.js";
+import { createFinalityCertificate } from "../consensus/finalityAttestationLayer.js";
 
 class EventBusBridge {
   constructor() {
@@ -23,8 +28,17 @@ class EventBusBridge {
     admitEvent(event);
     consensusQueueBridge.enqueue(event);
     await replicationEngine.replicate(event);
-    // Simulated consensus finality callback
-    consensusQueueBridge.markFinal(event.eventId);
+    const proposal = buildProposal(event, { balanceVersion: 0 }, { balanceVersion: 1 });
+    const votes = validatorNetwork.verify(proposal);
+    const quorum = resolveQuorum(votes, validatorNetwork.totalWeight());
+    const fraud = detectFraud(proposal, { [event.region]: proposal.postStateHash });
+    if (quorum.state === "ACCEPTED" && !fraud.fraud) {
+      const certificate = createFinalityCertificate({ proposal, quorum, votes });
+      consensusQueueBridge.markFinal(event.eventId);
+      event.certificate = certificate;
+    } else {
+      consensusQueueBridge.markRejected(event.eventId, fraud.fraud ? "FRAUD_PROOF" : quorum.state);
+    }
 
     this.metrics.replication_lag_ms = replicationEngine.replicationLagMs;
     this.metrics.partition_rebalance_events = partitionCoordinator.rebalanceEvents;
