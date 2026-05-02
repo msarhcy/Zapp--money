@@ -1,12 +1,15 @@
-CREATE TABLE IF NOT EXISTS ledger (
+CREATE TABLE IF NOT EXISTS wallet_ledger (
   id TEXT PRIMARY KEY,
-  type TEXT NOT NULL,
+  transaction_id TEXT,
+  type TEXT,
   amount BIGINT NOT NULL,
   currency TEXT NOT NULL,
   from_account TEXT,
   to_account TEXT,
   status TEXT,
   risk_score FLOAT DEFAULT 0,
+  user_id TEXT,
+  entry_type TEXT CHECK (entry_type IN ('DEBIT','CREDIT')),
   created_at TIMESTAMP DEFAULT NOW()
 );
 
