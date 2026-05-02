@@ -58,10 +58,10 @@ function reject(reason, ctx = {}) {
 ========================================================= */
 export const systemGovernor = {
   canExecute({ amount = 0, risk = 0, type = "generic" } = {}) {
-    if (
-      currentMode === GOVERNANCE_MODE.FREEZE_ALL ||
-      currentMode === GOVERNANCE_MODE.READ_ONLY
-    ) {
+    if (currentMode === GOVERNANCE_MODE.FREEZE_ALL || systemState.getMode?.() === systemState.MODES.FREEZE_ALL) {
+      return { ok: false, reason: "SYSTEM_FROZEN" };
+    }
+    if (currentMode === GOVERNANCE_MODE.READ_ONLY) {
       return reject("MODE_BLOCK", { type, amount });
     }
 

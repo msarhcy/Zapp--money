@@ -108,3 +108,12 @@ export async function processJob(job, { workerId, maxRetries = 5 } = {}) {
     return { ok: false, retried: !dlq, skipped: false, latencyMs: Date.now() - startedAt, error: error.message };
   }
 }
+
+
+export async function consumePartitionEvents(eventLog, partition, fromOffset = 0, handler = async () => {}) {
+  const events = eventLog.readPartition(partition, fromOffset);
+  for (const event of events.sort((a,b)=>a.offset-b.offset)) {
+    await handler(event);
+  }
+  return events.length;
+}
