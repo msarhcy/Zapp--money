@@ -6,6 +6,8 @@ import { metrics } from "../observability/metrics.js";
 import { logger } from "../observability/logger.js";
 import { pickProvider } from "./routingEngine.js";
 import { mapExternalTransaction } from "./externalSettlementBridge.js";
+import { canExecutePayment } from "../treasury/liquidityEngine.js";
+import { runTreasuryControlCycle } from "../treasury/treasuryController.js";
 import * as bank from "./adapters/bankAdapter.js";
 import * as card from "./adapters/cardAdapter.js";
 import * as momo from "./adapters/mobileMoneyAdapter.js";
@@ -20,6 +22,12 @@ export async function initiatePayment({ type, amount, currency, fromAccountId, t
   await blockIfViolation();
 
   const route = pickProvider({ type, region, amount });
+  const liq = canExecutePayment({ amount, provider: type, region: region === "global" ? "US" : region });
+  if (!liq.ok) {
+    metrics.inc("liquidity_failures_total");
+    await runTreasuryControlCycle({ recentVolume: amount, providerOutage: false, fraudWave: false });
+    throw new Error("LIQUIDITY_BLOCK");
+  }
   const adapter = adapterByProvider[route.provider];
   const payload = { type, amount, currency, fromAccountId, toExternal, metadata, internalTxId };
 
