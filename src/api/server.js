@@ -7,6 +7,7 @@ import { systemRoutes } from "./routes/system.routes.js";
 import { controlRoutes } from "./routes/control.routes.js";
 import { settlementRoutes } from "./routes/settlement.routes.js";
 import { replayRoutes } from "./routes/replay.routes.js";
+import { accountsRoutes } from "./routes/accounts.routes.js";
 import { metrics } from "../observability/metrics.js";
 import { eventBus } from "../events/eventBus.js";
 
@@ -23,6 +24,7 @@ export function createApiServer(deps) {
   app.use("/settlement", settlementRoutes());
   app.use("/replay", replayRoutes(deps));
   app.use("/control", controlRoutes(deps));
+  app.use("/accounts", accountsRoutes());
 
   app.get("/metrics", (_req, res) => res.json(metrics.snapshot()));
   app.get("/health", (_req, res) => res.json({ ok: true }));

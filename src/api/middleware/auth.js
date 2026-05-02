@@ -1,3 +1,4 @@
+import { verifyToken } from "../../identity/authService.js";
 const ROLES = ["ADMIN", "OPERATOR", "SERVICE", "READ_ONLY"];
 
 const rolePermissions = {
@@ -8,8 +9,10 @@ const rolePermissions = {
 };
 
 export function requireAuth(req, res, next) {
-  const apiKey = req.headers["x-api-key"];
-  const role = req.headers["x-role"];
+  const auth = req.headers["authorization"]?.replace("Bearer ", "");
+  const jwt = auth ? verifyToken(auth) : null;
+  const apiKey = req.headers["x-api-key"] || jwt?.sub;
+  const role = req.headers["x-role"] || jwt?.role;
   if (!apiKey || !role || !ROLES.includes(role)) return res.status(401).json({ error: "UNAUTHORIZED" });
   req.actor = { id: apiKey, role };
   next();
