@@ -1,10 +1,7 @@
 import { z } from "zod";
-<<<<<<< HEAD
 import { broadcast } from "../realtime/socket.server.js";
 import { fraudScore, learnFraud, classifyRisk } from "../services/fraudAI.service.js";
 import { hasSufficientFunds } from "../services/balance.service.js";
-=======
->>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
 import { MoneyEngine } from "../core/moneyEngine.js";
 import { eventBus } from "../events/eventBus.js";
 import { EVENT_TYPES } from "../events/eventTypes.js";
@@ -28,7 +25,6 @@ export async function charge(req, res) {
     return res.status(400).json({ success: false, error: "INVALID_REQUEST", details: parsed.error.flatten() });
   }
 
-<<<<<<< HEAD
   const { amount, currency, from, to, velocity, countryRisk, entityId } = parsed.data;
 
   const enoughBalance = await hasSufficientFunds(from, amount, currency);
@@ -39,13 +35,7 @@ export async function charge(req, res) {
   const risk = await fraudScore({ amount, velocity, countryRisk, entityId });
   const riskLevel = classifyRisk(risk);
   eventBus.emit(EVENT_TYPES.FRAUD_SCORE_GENERATED, {
-    amount,
-    currency,
-    entityId: entityId || null,
-    risk,
-    riskLevel,
-    velocity,
-    countryRisk,
+    amount, currency, entityId: entityId || null, risk, riskLevel, velocity, countryRisk,
   });
 
   if (riskLevel === "HIGH") {
@@ -58,31 +48,8 @@ export async function charge(req, res) {
   const result = await MoneyEngine.createTransaction({ type: "charge", amount, currency, from, to, risk }, idempotencyKey);
 
   broadcast("payment_created", { transaction: result.transaction, risk, riskLevel });
-  broadcast("settlement_queued", {
-    transactionId: result.transaction.id,
-    status: "PENDING",
-    settlementId: result.settlement?.id,
-  });
-
+  broadcast("settlement_queued", { transactionId: result.transaction.id, status: "PENDING", settlementId: result.settlement?.id });
   await learnFraud({ entityId, amount, velocity, countryRisk, risk, outcome: "approved" });
-=======
-  const { amount, currency, from, to } = parsed.data;
-  const idempotencyKey = req.headers["idempotency-key"] || null;
 
-  const result = await MoneyEngine.createTransaction(
-    { type: "charge", amount, currency, from, to, risk: 0 },
-    idempotencyKey
-  );
->>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
-
-  return res.json({
-    success: true,
-    transaction: result.transaction,
-<<<<<<< HEAD
-    risk,
-    riskLevel,
-=======
->>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
-    settlement: "queued",
-  });
+  return res.json({ success: true, transaction: result.transaction, risk, riskLevel, settlement: "queued" });
 }

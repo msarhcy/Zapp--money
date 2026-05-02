@@ -17,6 +17,8 @@ import { initKillSwitch } from "./governance/killSwitch.js";
 import { initMeshOrchestrator } from "./mesh/meshOrchestrator.js";
 import { initTreasuryBrain } from "./treasury/treasuryBrain.js";
 import { initSettlementScheduler } from "./settlement/settlementScheduler.js";
+import { settlementWorkerPool } from "./settlement/runtime.js";
+import { selfHealingSystem } from "./selfHealingSystem.js";
 
 /* =========================================================
    CONFIG
@@ -42,6 +44,8 @@ initKillSwitch();
 initMeshOrchestrator();
 initTreasuryBrain();
 initSettlementScheduler();
+await settlementWorkerPool.start();
+selfHealingSystem.start();
 
 /* =========================================================
    ROUTES (ORDER MATTERS)
@@ -106,4 +110,10 @@ server.listen(PORT, () => {
   console.log("🧠 FRAUD AI ENGINE: ACTIVE");
   console.log("🏦 LEDGER SYSTEM: READY");
   console.log("==================================\n");
+});
+
+process.on("SIGINT", async () => {
+  selfHealingSystem.stop();
+  await settlementWorkerPool.stop();
+  process.exit(0);
 });
