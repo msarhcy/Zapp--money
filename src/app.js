@@ -9,6 +9,7 @@ import accountsRoutes from "./routes/accounts.routes.js";
 import transactionsRoutes from "./api/routes/transactions.routes.js";
 import systemRoutes from "./api/routes/system.routes.js";
 import replayRoutes from "./api/routes/replay.routes.js";
+import financialGateway from "./gateway/financialGateway.js";
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use("/api/v1/payments", paymentsRoutes);
 app.use("/api/v1/accounts", accountsRoutes);
 app.use("/api/v1/system", systemRoutes);
 app.use("/api/v1/replay", replayRoutes);
+app.use("/gateway", financialGateway);
 
 app.use((err, req, res, next) => {
   console.error("🔥 SYSTEM ERROR:", err);
