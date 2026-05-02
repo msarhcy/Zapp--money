@@ -1,9 +1,9 @@
-const API_KEY = "sk_test_123456";
+const API_KEY = process.env.API_KEY;
 
 export function auth(req, res, next) {
   const key = req.headers["x-api-key"];
 
-  if (!key || key !== API_KEY) {
+  if (!API_KEY || !key || key !== API_KEY) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
