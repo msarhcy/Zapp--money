@@ -1,97 +1,93 @@
-import { supabaseAdmin } from "../lib/supabaseAdmin.ts"
-import { aiDecision } from "../lib/ai/orchestrator.ts"
+import { supabaseAdmin } from "../src/lib/supabaseAdmin.js";
+
+function defaultDecision() {
+  return { rail: "WALLET", confidence: 0 };
+}
 
 export default async function handler(req: any, res: any) {
-  const { senderId, receiverId, amount } = req.body
+  if (req.method && req.method !== "POST") {
+    return res.status(405).json({ success: false, error: "METHOD_NOT_ALLOWED" });
+  }
 
-  if (!amount || amount <= 0)
-    return res.status(400).json({ error: "Invalid amount" })
+  const { senderId, receiverId, amount } = req.body ?? {};
 
-  // Load wallets
-  const { data: sender } = await supabaseAdmin
+  if (!senderId || !receiverId || !amount || Number(amount) <= 0) {
+    return res.status(400).json({ success: false, error: "INVALID_INPUT" });
+  }
+
+  const numericAmount = Number(amount);
+
+  const { data: sender, error: senderError } = await supabaseAdmin
     .from("wallets")
     .select("*")
     .eq("user_id", senderId)
-    .single()
+    .single();
 
-  const { data: receiver } = await supabaseAdmin
+  const { data: receiver, error: receiverError } = await supabaseAdmin
     .from("wallets")
     .select("*")
     .eq("user_id", receiverId)
-    .single()
+    .single();
 
-  if (!sender || sender.balance < amount)
-    return res.status(400).json({ error: "Insufficient funds" })
-let ml = { rail: "WALLET", confidence: 0 }
-
-try {
-  const res = await fetch(process.env.ML_API_URL + "/predict", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amount,
-      user_trust: sender.trust_score || 0.5,
-      tx_count: sender.tx_count || 1
-    })
-  })
-
-  ml = await res.json()
-} catch {}
-const selectedRail =
-  ml.confidence > 0.7 ? ml.rail : ai.rail
-
-  // AI decision
-  const ai = aiDecision(sender, amount)
-  let ml = { rail: "WALLET", confidence: 0 }
-
-try {
-  const res = await fetch(process.env.ML_API_URL + "/predict", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amount,
-      user_trust: sender.trust_score || 0.5,
-      tx_count: sender.tx_count || 1
-    })
-  })
-
-  ml = await res.json()
-} catch (e) {
-  console.log("ML service failed, using fallback")
-}
-
-  if (ai.decision === "REVIEW") {
-    return res.status(403).json({ error: "Transaction flagged for review" })
+  if (senderError || receiverError || !sender || !receiver) {
+    return res.status(404).json({ success: false, error: "WALLET_NOT_FOUND" });
   }
 
-  const { data, error } = await supabaseAdmin.rpc("process_transfer", {
-  sender: senderId,
-  receiver: receiverId,
-  amount
-})
+  if (Number(sender.balance) < numericAmount) {
+    return res.status(400).json({ success: false, error: "INSUFFICIENT_FUNDS" });
+  }
 
-if (error || !data.success) {
-  return res.status(400).json({
-    error: data?.error || "Transfer failed"
-  })
-}
+  let mlDecision = defaultDecision();
+  if (process.env.ML_API_URL) {
+    try {
+      const mlResponse = await fetch(`${process.env.ML_API_URL}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: numericAmount,
+          user_trust: sender.trust_score || 0.5,
+          tx_count: sender.tx_count || 1,
+        }),
+      });
 
-  // TELEMETRY (for ML later)
+      if (mlResponse.ok) {
+        const payload = await mlResponse.json();
+        mlDecision = {
+          rail: payload?.rail || "WALLET",
+          confidence: Number(payload?.confidence || 0),
+        };
+      }
+    } catch {
+      mlDecision = defaultDecision();
+    }
+  }
+
+  const selectedRail = mlDecision.confidence > 0.7 ? mlDecision.rail : "WALLET";
+
+  const { data: transferResult, error: transferError } = await supabaseAdmin.rpc("process_transfer", {
+    sender: senderId,
+    receiver: receiverId,
+    amount: numericAmount,
+  });
+
+  if (transferError || !transferResult?.success) {
+    return res.status(400).json({
+      success: false,
+      error: transferResult?.error || transferError?.message || "TRANSFER_FAILED",
+    });
+  }
+
   await supabaseAdmin.from("ai_telemetry").insert({
     rail_used: selectedRail,
-    amount,
+    amount: numericAmount,
     success: true,
     latency: 200,
-    cost: 0
-  })
+    cost: 0,
+  });
 
-  return res.json({ success: true })
+  return res.json({
+    success: true,
+    decision: { rail: selectedRail, confidence: mlDecision.confidence },
+    transfer: transferResult,
+  });
 }
-console.log("AI:", ai)
-console.log("ML:", ml)
-console.log("Final Rail:", selectedRail)
-const { data, error } = await supabaseAdmin.rpc("request_withdrawal", {
-  user_id,
-  amount,
-  payout_id
-})
