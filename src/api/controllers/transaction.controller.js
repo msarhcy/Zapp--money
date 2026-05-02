@@ -1,6 +1,7 @@
+import crypto from "crypto";
 import { runConsensusProposal } from "../../consensusEngine.js";
 import { controlPlane } from "../../controlPlane.js";
-import { MoneyEngine } from "../../core/moneyEngine.js";
+import { recordTransfer } from "../../ledger/eventSourcedLedger.js";
 
 export async function createTransaction(req, res, next) {
   try {
@@ -11,7 +12,6 @@ export async function createTransaction(req, res, next) {
     }
 
     controlPlane.assert("write");
-    const idempotencyKey = req.headers["idempotency-key"] || null;
     let consensus = null;
     if (Number(amount) > Number(process.env.CONSENSUS_THRESHOLD || 1000)) {
       controlPlane.assert("consensus");
@@ -21,24 +21,16 @@ export async function createTransaction(req, res, next) {
       }
     }
 
-    const result = await MoneyEngine.createTransaction(
-      {
-        type,
-        from: String(fromAccountId),
-        to: String(toAccountId),
-        amount: Number(amount),
-        currency: String(currency).toUpperCase(),
-        risk: Number(risk || 0.1),
-      },
-      idempotencyKey
-    );
-
-    return res.status(201).json({
-      success: true,
-      transactionId: result.transaction?.id || result.transactionId || result.id,
-      status: result.settlement?.status || "PENDING",
-      consensus,
+    const transactionId = req.headers["idempotency-key"] || crypto.randomUUID();
+    await recordTransfer({
+      from: String(fromAccountId),
+      to: String(toAccountId),
+      amount: Number(amount),
+      currency: String(currency).toUpperCase(),
+      transactionId,
     });
+
+    return res.status(201).json({ success: true, transactionId, status: "EVENT_LOGGED", consensus, type });
   } catch (error) {
     return next(error);
   }
