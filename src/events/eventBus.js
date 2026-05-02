@@ -1,5 +1,7 @@
 import { EventEmitter } from "events";
 import { logEvent } from "./eventLogger.js";
+import { instrumentEventEmit } from "../observability/eventTelemetry.js";
+import { injectTrace } from "../observability/tracing.js";
 
 class EventBus {
   constructor() {
@@ -16,10 +18,13 @@ class EventBus {
   }
 
   emit(type, payload = {}, options = {}) {
+    const tracedPayload = injectTrace(payload);
+    const tracedOptions = injectTrace(options);
     const event = {
       type,
-      payload,
-      transactionId: options.transactionId || payload.transactionId || null,
+      payload: tracedPayload,
+      transactionId: tracedOptions.transactionId || tracedPayload.transactionId || null,
+      traceId: tracedPayload.traceId || tracedOptions.traceId || null,
     };
 
     setImmediate(() => {
@@ -39,3 +44,6 @@ class EventBus {
 }
 
 export const eventBus = new EventBus();
+
+
+eventBus.emit = instrumentEventEmit(eventBus.emit.bind(eventBus), { sampleRate: Number(process.env.EVENT_SAMPLE_RATE || 1) });

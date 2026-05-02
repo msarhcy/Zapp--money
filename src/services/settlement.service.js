@@ -1,3 +1,4 @@
+import { metrics } from "../observability/metrics.js";
 import { db } from "../db/index.js";
 import { MoneyEngine } from "../core/moneyEngine.js";
 
@@ -10,6 +11,7 @@ export async function queueSettlement({ transactionId, from, to, amount, currenc
      RETURNING *`,
     [transactionId, from, to, amount, currency]
   );
+  metrics.inc("settlements_created_total");
   return result.rows[0];
 }
 
