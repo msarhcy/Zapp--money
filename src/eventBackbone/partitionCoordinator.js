@@ -1,24 +1,35 @@
 import crypto from "crypto";
 
 export class PartitionCoordinator {
-  constructor({ partitions = Number(process.env.EVENT_PARTITIONS || 32), region = process.env.REGION || "global" } = {}) {
-    this.partitions = Math.max(1, partitions);
-    this.region = region;
-    this.partitionOwners = new Map();
+  constructor({ partitionCount = Number(process.env.EVENT_PARTITIONS || 32), regions = (process.env.EVENT_REGIONS || "us-east,eu-west,ap-south").split(",") } = {}) {
+    this.partitionCount = Math.max(1, partitionCount);
+    this.regions = regions;
+    this.partitionToRegion = new Map();
+    this.rebalanceEvents = 0;
+    this.assignInitial();
   }
 
-  partitionForKey(key) {
-    const hash = crypto.createHash("sha256").update(String(key)).digest();
-    return hash.readUInt32BE(0) % this.partitions;
+  hashToPartition(key) {
+    const h = crypto.createHash("sha256").update(String(key)).digest();
+    return h.readUInt32BE(0) % this.partitionCount;
   }
 
-  assignOwners(workerIds = []) {
-    if (!workerIds.length) return;
-    this.partitionOwners.clear();
-    for (let p = 0; p < this.partitions; p += 1) this.partitionOwners.set(p, workerIds[p % workerIds.length]);
+  assignInitial() {
+    this.partitionToRegion.clear();
+    for (let p = 0; p < this.partitionCount; p += 1) this.partitionToRegion.set(p, this.regions[p % this.regions.length]);
   }
 
-  scalePartitions(nextCount) { this.partitions = Math.max(1, Number(nextCount || this.partitions)); }
+  regionForPartition(partitionId) { return this.partitionToRegion.get(partitionId); }
 
-  ownerForPartition(partition) { return this.partitionOwners.get(partition) || null; }
+  reassignPartition(partitionId, region) {
+    this.partitionToRegion.set(partitionId, region);
+    this.rebalanceEvents += 1;
+  }
+
+  failoverRegion(region) {
+    const target = this.regions.find((r) => r !== region) || region;
+    for (const [p, r] of this.partitionToRegion.entries()) if (r === region) this.reassignPartition(p, target);
+  }
 }
+
+export const partitionCoordinator = new PartitionCoordinator();

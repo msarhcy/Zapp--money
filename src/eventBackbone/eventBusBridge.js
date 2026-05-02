@@ -1,24 +1,34 @@
 import { EventEmitter } from "events";
-import { EventBroker } from "./eventBroker.js";
-import { ConsumerGroupManager } from "./consumerGroup.js";
-import { OffsetStore } from "./offsetStore.js";
-import { EventDispatcher } from "./eventDispatcher.js";
+import { eventLogBroker } from "./eventLogBroker.js";
+import { replicationEngine } from "./replicationEngine.js";
+import { consumerGroups } from "./consumerGroups.js";
+import { partitionCoordinator } from "./partitionCoordinator.js";
 
 class EventBusBridge {
   constructor() {
     this.emitter = new EventEmitter();
-    this.broker = new EventBroker();
-    this.groups = new ConsumerGroupManager();
-    this.offsetStore = new OffsetStore();
-    this.dispatcher = new EventDispatcher({ consumerGroups: this.groups, offsetStore: this.offsetStore });
+    this.metrics = { replication_lag_ms: 0, partition_rebalance_events: 0, event_throughput: 0, consumer_lag: {} };
   }
 
   on(type, handler) { this.emitter.on(type, handler); }
 
   async emit(type, payload = {}, options = {}) {
-    const key = options.transactionId || payload.transactionId || payload.accountId || type;
-    const event = await this.broker.publish({ key, type, payload });
-    this.emitter.emit(type, { ...event, payload, transactionId: options.transactionId || payload.transactionId || null });
+    const transactionId = options.transactionId || payload.transactionId || null;
+    const brokerResult = await eventLogBroker.publish({ transactionId, key: transactionId || payload.accountId || type, payload: { type, ...payload } });
+    if (brokerResult.duplicate) return brokerResult;
+    const event = brokerResult.event;
+    await replicationEngine.replicate(event);
+
+    this.metrics.replication_lag_ms = replicationEngine.replicationLagMs;
+    this.metrics.partition_rebalance_events = partitionCoordinator.rebalanceEvents;
+    this.metrics.event_throughput = eventLogBroker.throughput;
+
+    for (const group of ["settlement-engine", "fraud-engine", "ledger-sync", "analytics"]) {
+      await consumerGroups.consume(group, event);
+      this.metrics.consumer_lag[group] = consumerGroups.lag(group, event.partitionId, event.offset);
+    }
+
+    this.emitter.emit(type, { ...event, payload, transactionId });
     return event;
   }
 }
