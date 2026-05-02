@@ -10,6 +10,7 @@ import { logger } from "../observability/logger.js";
 import { observabilityStream } from "../observability/eventTelemetry.js";
 import { createCircuitBreaker } from "../resilience/circuitBreaker.js";
 import { globalFailureController } from "../resilience/failureController.js";
+import { executeFinancialOperation } from "../finance/financialConsistencyLayer.js";
 
 const settlementBreaker = createCircuitBreaker({ name: "settlement-service", zone: "SETTLEMENT_ZONE", failureThreshold: 0.2, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
 const ledgerBreaker = createCircuitBreaker({ name: "ledger-service", zone: "LEDGER_ZONE", failureThreshold: 0.15, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
@@ -126,11 +127,14 @@ export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {
     if (balCents < amountCents) throw new Error("INSUFFICIENT_FUNDS");
 
     const ledgerStarted = Date.now();
-    await ledgerBreaker.execute(() => debit(current.from_account, Number(current.amount), current.transaction_id, current.currency, client));
-    metrics.inc("ledger_debits_total");
-    await ledgerBreaker.execute(() => credit(current.to_account, Number(current.amount), current.transaction_id, current.currency, client));
-    metrics.inc("ledger_credits_total");
-    await assertDoubleEntry(current.transaction_id, client);
+    await executeFinancialOperation(async () => {
+      await ledgerBreaker.execute(() => debit(current.from_account, Number(current.amount), current.transaction_id, current.currency, client));
+      metrics.inc("ledger_debits_total");
+      await ledgerBreaker.execute(() => credit(current.to_account, Number(current.amount), current.transaction_id, current.currency, client));
+      metrics.inc("ledger_credits_total");
+      await assertDoubleEntry(current.transaction_id, client);
+      return { posted: true };
+    }, { operationKey: `settlement:${current.transaction_id}`, transactionId: current.transaction_id, settlementId: String(current.id), action: "settlement_ledger_post" });
     metrics.observe("worker_stage_ms", Date.now()-ledgerStarted, { stage: "ledger_execution" });
     observabilityStream.emit("ledger.executed", context);
 
