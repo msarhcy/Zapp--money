@@ -1,76 +1,21 @@
-import { db } from "../db/index.js";
-<<<<<<< HEAD
-import { broadcast } from "../realtime/socket.server.js";
-=======
->>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
-import { MoneyEngine } from "../core/moneyEngine.js";
+import { SettlementWorkerPool } from "../settlement/SettlementWorkerPool.js";
 
-async function processPending(limit = 50) {
-  const pending = await db.query(
-    `SELECT transaction_id FROM settlement_queue
-     WHERE status = 'PENDING' AND retry_count < 5
-     ORDER BY created_at ASC
-     LIMIT $1`,
-    [limit]
-  );
+const pool = new SettlementWorkerPool({
+  concurrency: Number(process.env.SETTLEMENT_WORKER_CONCURRENCY || 8),
+  pollIntervalMs: Number(process.env.SETTLEMENT_POLL_INTERVAL_MS || 150),
+  maxRetries: Number(process.env.SETTLEMENT_MAX_RETRIES || 5),
+});
 
-<<<<<<< HEAD
-  const results = [];
+pool.start().catch((error) => {
+  console.error("settlement_worker_pool_fatal", { error: error.message });
+  process.exitCode = 1;
+});
 
-  for (const row of pending.rows) {
-    try {
-      const result = await MoneyEngine.settleTransaction(row.transaction_id);
-      results.push({ transactionId: row.transaction_id, ...result });
-    } catch (error) {
-      console.error("Worker settlement error:", {
-        transactionId: row.transaction_id,
-        error: error.message,
-      });
-      results.push({
-        transactionId: row.transaction_id,
-        success: false,
-        error: error.message,
-      });
-    }
-  }
+const shutdown = async () => {
+  await pool.stop();
+};
 
-  broadcast("settlement_batch_completed", {
-    processed: results.length,
-    results,
-  });
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
 
-  return results;
-}
-
-let running = false;
-
-async function loop() {
-  if (running) return;
-  running = true;
-
-=======
-  for (const row of pending.rows) {
-    try {
-      await MoneyEngine.settleTransaction(row.transaction_id);
-    } catch (error) {
-      console.error("Worker settlement error:", { transactionId: row.transaction_id, error: error.message });
-    }
-  }
-}
-
-let running = false;
-async function loop() {
-  if (running) return;
-  running = true;
->>>>>>> codex/scan-repositories-for-backend-updates-icb7lb
-  try {
-    await processPending();
-  } catch (error) {
-    console.error("Worker loop error:", error.message);
-  } finally {
-    running = false;
-  }
-}
-
-setInterval(loop, 3000);
-loop();
+export default pool;
