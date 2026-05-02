@@ -10,6 +10,8 @@ import BottomSheet from "@/components/BottomSheet";
 import ZappButton from "@/components/ZappButton";
 import { toast } from "sonner";
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+
 function useWithdrawals() {
   const { user } = useAuth();
   return useQuery({
@@ -87,11 +89,19 @@ export default function Withdraw() {
 
   const withdrawMutation = useMutation({
     mutationFn: async (params: { amount: number; payoutMethodId?: string }) => {
-      const { data, error } = await supabase.rpc("process_withdrawal", {
-        p_amount: params.amount,
-        p_payout_method_id: params.payoutMethodId || null,
+      const response = await fetch(`${API_BASE}/api/v1/transactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fromAccountId: user?.id,
+          toAccountId: `withdrawal:${params.payoutMethodId || "default"}`,
+          amount: params.amount,
+          currency: "ZAR",
+          type: "withdrawal",
+        }),
       });
-      if (error) throw error;
+      const data = await response.json();
+      if (!response.ok || data?.success === false) throw new Error(data?.error || "WITHDRAW_FAILED");
       return data;
     },
     onSuccess: () => {
