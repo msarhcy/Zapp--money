@@ -8,6 +8,15 @@ import { runWithTrace } from "../observability/tracing.js";
 import { metrics } from "../observability/metrics.js";
 import { logger } from "../observability/logger.js";
 import { observabilityStream } from "../observability/eventTelemetry.js";
+import { createCircuitBreaker } from "../resilience/circuitBreaker.js";
+import { globalFailureController } from "../resilience/failureController.js";
+
+const settlementBreaker = createCircuitBreaker({ name: "settlement-service", zone: "SETTLEMENT_ZONE", failureThreshold: 0.2, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
+const ledgerBreaker = createCircuitBreaker({ name: "ledger-service", zone: "LEDGER_ZONE", failureThreshold: 0.15, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
+const dbWriterBreaker = createCircuitBreaker({ name: "db-writer", zone: "SETTLEMENT_ZONE", failureThreshold: 0.2, successThreshold: 2, timeoutMs: 3000, halfOpenMaxCalls: 2 });
+globalFailureController.registerBreaker(settlementBreaker);
+globalFailureController.registerBreaker(ledgerBreaker);
+globalFailureController.registerBreaker(dbWriterBreaker);
 
 const STATUS = Object.freeze({
   PENDING: "PENDING",
@@ -69,6 +78,7 @@ export async function claimSettlementJob({ workerId, now = new Date() }, executo
 }
 
 export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {}) {
+  if (!globalFailureController.isWriteAllowed()) throw new Error("GLOBAL_WRITE_BLOCKED");
   const startedAt = Date.now();
   const context = {
     transactionId: job.transaction_id,
@@ -78,7 +88,7 @@ export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {
     riskMetadata: job.risk_metadata || {},
   };
 
-  return runWithTrace({ transactionId: job.transaction_id, settlementId: job.id, workerId }, async () => {
+  return settlementBreaker.execute(() => runWithTrace({ transactionId: job.transaction_id, settlementId: job.id, workerId }, async () => {
   emitLifecycle("SETTLEMENT_STARTED", context);
   emitLifecycle(EVENT_TYPES.SETTLEMENT_PROCESSING, context);
   observabilityStream.emit("settlement.started", context);
@@ -116,9 +126,9 @@ export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {
     if (balCents < amountCents) throw new Error("INSUFFICIENT_FUNDS");
 
     const ledgerStarted = Date.now();
-    await debit(current.from_account, Number(current.amount), current.transaction_id, current.currency, client);
+    await ledgerBreaker.execute(() => debit(current.from_account, Number(current.amount), current.transaction_id, current.currency, client));
     metrics.inc("ledger_debits_total");
-    await credit(current.to_account, Number(current.amount), current.transaction_id, current.currency, client);
+    await ledgerBreaker.execute(() => credit(current.to_account, Number(current.amount), current.transaction_id, current.currency, client));
     metrics.inc("ledger_credits_total");
     await assertDoubleEntry(current.transaction_id, client);
     metrics.observe("worker_stage_ms", Date.now()-ledgerStarted, { stage: "ledger_execution" });
@@ -178,5 +188,5 @@ export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {
   } finally {
     client.release();
   }
-  });
+  }));
 }

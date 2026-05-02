@@ -2,6 +2,8 @@ import { EventEmitter } from "events";
 import { logEvent } from "./eventLogger.js";
 import { instrumentEventEmit } from "../observability/eventTelemetry.js";
 import { injectTrace } from "../observability/tracing.js";
+import { createCircuitBreaker } from "../resilience/circuitBreaker.js";
+import { globalFailureController } from "../resilience/failureController.js";
 
 class EventBus {
   constructor() {
@@ -43,7 +45,11 @@ class EventBus {
   }
 }
 
+const eventBusBreaker = createCircuitBreaker({ name: "event-stream", zone: "EVENT_ZONE", failureThreshold: 0.25, successThreshold: 2, timeoutMs: 3000, halfOpenMaxCalls: 5 });
+globalFailureController.registerBreaker(eventBusBreaker);
+
 export const eventBus = new EventBus();
 
 
-eventBus.emit = instrumentEventEmit(eventBus.emit.bind(eventBus), { sampleRate: Number(process.env.EVENT_SAMPLE_RATE || 1) });
+const rawInstrumentedEmit = instrumentEventEmit(eventBus.emit.bind(eventBus), { sampleRate: Number(process.env.EVENT_SAMPLE_RATE || 1) });
+eventBus.emit = (type, payload = {}, options = {}) => eventBusBreaker.execute(() => rawInstrumentedEmit(type, payload, options), { type });
