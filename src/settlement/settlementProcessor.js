@@ -5,12 +5,16 @@ import { systemGovernor } from "../governance/systemGovernor.js";
 import { debit, credit, getBalance, assertDoubleEntry } from "../services/ledger.service.js";
 import { writeSettlementDlq } from "./dlq.js";
 
-const STATUS = Object.freeze({
-  PENDING: "PENDING",
+export const STATUS = Object.freeze({
+  QUEUED: "QUEUED",
   PROCESSING: "PROCESSING",
-  SETTLED: "SETTLED",
+  COMPLETED: "COMPLETED",
   FAILED: "FAILED",
+  RETRYING: "RETRYING",
+  DEAD_LETTER_QUEUE: "DEAD_LETTER_QUEUE",
 });
+
+const processingLocks = new Map();
 
 export async function ensureSettlementSchema(executor = db) {
   await executor.query(`
@@ -29,71 +33,66 @@ export async function ensureSettlementSchema(executor = db) {
   `);
 }
 
-function emitLifecycle(type, base) {
-  eventBus.emit(type, base, { transactionId: base.transactionId });
+function emit(type, payload) {
+  eventBus.emit(type, payload, { transactionId: payload.transactionId, traceId: payload.traceId || null });
 }
 
-function computeBackoffMs(retryCount, baseMs = 500, maxMs = 120000) {
-  const jitter = Math.floor(Math.random() * 150);
+function backoffMs(retryCount, baseMs = 500, maxMs = 120000) {
+  const jitter = Math.floor(Math.random() * 250);
   return Math.min(maxMs, baseMs * (2 ** retryCount)) + jitter;
 }
 
-export async function claimSettlementJob({ workerId, now = new Date() }, executor = db) {
+export async function enqueueSettlement({ transactionId, fromAccount, toAccount, amount, currency = "ZAR", traceId = null, riskMetadata = {} }, executor = db) {
+  const { rows } = await executor.query(
+    `INSERT INTO settlement_queue (transaction_id, from_account, to_account, amount, currency, status, retry_count, created_at, updated_at, available_at, risk_metadata)
+     VALUES ($1,$2,$3,$4,$5,$6,0,NOW(),NOW(),NOW(),$7::jsonb)
+     ON CONFLICT (transaction_id) DO UPDATE SET transaction_id = EXCLUDED.transaction_id
+     RETURNING *`,
+    [transactionId, fromAccount, toAccount, amount, currency, STATUS.QUEUED, JSON.stringify({ ...riskMetadata, traceId })]
+  );
+  emit(EVENT_TYPES.SETTLEMENT_QUEUED, { transactionId, traceId, status: STATUS.QUEUED, settlementId: rows[0]?.id || null });
+  return rows[0];
+}
+
+export async function claimNextJob({ workerId, now = new Date(), maxRetries = 5 }, executor = db) {
   const result = await executor.query(
     `WITH picked AS (
-      SELECT id
-      FROM settlement_queue
-      WHERE status IN ('PENDING','FAILED')
+      SELECT id FROM settlement_queue
+      WHERE status IN ($3,$4,$5)
         AND COALESCE(available_at, NOW()) <= $2
-        AND retry_count < 5
+        AND retry_count < $6
       ORDER BY created_at ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
     UPDATE settlement_queue sq
-       SET status = $3,
-           locked_by = $1,
-           locked_at = NOW(),
-           updated_at = NOW()
+      SET status = $7, locked_by = $1, locked_at = NOW(), updated_at = NOW()
       FROM picked
-     WHERE sq.id = picked.id
-     RETURNING sq.*`,
-    [workerId, now.toISOString(), STATUS.PROCESSING]
+      WHERE sq.id = picked.id
+    RETURNING sq.*`,
+    [workerId, now.toISOString(), STATUS.QUEUED, STATUS.RETRYING, STATUS.FAILED, maxRetries, STATUS.PROCESSING]
   );
-
-  return result.rows[0] || null;
+  const job = result.rows[0] || null;
+  if (job && processingLocks.has(job.transaction_id)) return null;
+  if (job) processingLocks.set(job.transaction_id, workerId);
+  return job;
 }
 
-export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {}) {
+export async function processJob(job, { workerId, maxRetries = 5 } = {}) {
   const startedAt = Date.now();
-  const context = {
-    transactionId: job.transaction_id,
-    settlementId: job.id,
-    workerId,
-    timestamp: new Date().toISOString(),
-    riskMetadata: job.risk_metadata || {},
-  };
-
-  emitLifecycle("SETTLEMENT_STARTED", context);
-  emitLifecycle(EVENT_TYPES.SETTLEMENT_PROCESSING, context);
+  const traceId = job.risk_metadata?.traceId || null;
+  const transactionId = job.transaction_id;
+  emit(EVENT_TYPES.SETTLEMENT_STARTED, { transactionId, traceId, workerId, settlementId: job.id });
 
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-
-    const locked = await client.query(
-      `SELECT * FROM settlement_queue WHERE id = $1 FOR UPDATE`,
-      [job.id]
-    );
+    const locked = await client.query("SELECT * FROM settlement_queue WHERE id = $1 FOR UPDATE", [job.id]);
     if (!locked.rows.length) throw new Error("SETTLEMENT_GONE");
     const current = locked.rows[0];
     if (current.status !== STATUS.PROCESSING || current.locked_by !== workerId) {
       await client.query("ROLLBACK");
       return { ok: true, skipped: true, latencyMs: Date.now() - startedAt };
-    }
-
-    if (["BLOCK", "HIGH"].includes(String(current.risk_metadata?.fraudDecision || "").toUpperCase())) {
-      throw new Error("FRAUD_BLOCKED");
     }
 
     const gov = systemGovernor.canExecute({ amount: Number(current.amount), risk: Number(current.risk_metadata?.risk || 0), type: "settlement" });
@@ -107,48 +106,39 @@ export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {
     await credit(current.to_account, Number(current.amount), current.transaction_id, current.currency, client);
     await assertDoubleEntry(current.transaction_id, client);
 
-    await client.query(
-      `UPDATE settlement_queue
-          SET status = $1, processed_at = NOW(), updated_at = NOW(), last_error = NULL
-        WHERE id = $2`,
-      [STATUS.SETTLED, current.id]
-    );
-
+    await client.query("UPDATE settlement_queue SET status=$1, processed_at=NOW(), updated_at=NOW(), last_error=NULL WHERE id=$2", [STATUS.COMPLETED, current.id]);
     await client.query("COMMIT");
-    emitLifecycle(EVENT_TYPES.SETTLEMENT_COMPLETED, context);
+
+    emit(EVENT_TYPES.SETTLEMENT_COMPLETED, { transactionId, traceId, workerId, settlementId: job.id, status: STATUS.COMPLETED });
     return { ok: true, skipped: false, latencyMs: Date.now() - startedAt };
   } catch (error) {
     await client.query("ROLLBACK");
     const nextRetry = Number(job.retry_count || 0) + 1;
-    const finalFailure = nextRetry >= maxRetries;
-    const nextBackoffMs = computeBackoffMs(nextRetry);
+    const isDlq = nextRetry >= maxRetries;
+    const delayMs = backoffMs(nextRetry);
 
     await db.query(
       `UPDATE settlement_queue
-          SET status = $1,
-              retry_count = retry_count + 1,
-              last_error = $2,
-              available_at = CASE WHEN $3 THEN available_at ELSE NOW() + ($4::text || ' milliseconds')::interval END,
-              updated_at = NOW()
-        WHERE id = $5`,
-      [finalFailure ? STATUS.FAILED : STATUS.PENDING, error.message, finalFailure, String(nextBackoffMs), job.id]
+       SET status = $1,
+           retry_count = retry_count + 1,
+           last_error = $2,
+           available_at = CASE WHEN $3 THEN available_at ELSE NOW() + ($4::text || ' milliseconds')::interval END,
+           updated_at = NOW()
+       WHERE id = $5`,
+      [isDlq ? STATUS.DEAD_LETTER_QUEUE : STATUS.RETRYING, error.message, isDlq, String(delayMs), job.id]
     );
 
-    if (finalFailure) {
-      await writeSettlementDlq({
-        settlementId: job.id,
-        transactionId: job.transaction_id,
-        payload: job,
-        failureReason: error.message,
-        retryCount: nextRetry,
-        workerId,
-        lastStatus: STATUS.FAILED,
-      });
+    if (isDlq) {
+      await writeSettlementDlq({ settlementId: job.id, transactionId, payload: job, failureReason: error.message, retryCount: nextRetry, workerId, lastStatus: STATUS.DEAD_LETTER_QUEUE });
+      emit(EVENT_TYPES.SETTLEMENT_DLQ_PUSHED, { transactionId, traceId, workerId, retryCount: nextRetry, error: error.message });
+    } else {
+      emit(EVENT_TYPES.SETTLEMENT_RETRIED, { transactionId, traceId, workerId, retryCount: nextRetry, nextAttemptInMs: delayMs });
     }
 
-    emitLifecycle("SETTLEMENT_FAILED", { ...context, error: error.message, retryCount: nextRetry });
-    return { ok: false, skipped: false, retried: !finalFailure, latencyMs: Date.now() - startedAt, error: error.message };
+    emit(EVENT_TYPES.SETTLEMENT_FAILED, { transactionId, traceId, workerId, retryCount: nextRetry, error: error.message });
+    return { ok: false, skipped: false, retried: !isDlq, latencyMs: Date.now() - startedAt, error: error.message };
   } finally {
+    processingLocks.delete(transactionId);
     client.release();
   }
 }

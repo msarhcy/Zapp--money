@@ -68,7 +68,12 @@ export class SettlementWorkerPool {
       acc.retried += worker.metrics.retried;
       acc.skipped += worker.metrics.skipped;
       acc.avgLatency += worker.metrics.avgLatency;
+      acc.currentLoad += worker.metrics.currentLoad;
       return acc;
-    }, { processed: 0, failed: 0, retried: 0, skipped: 0, avgLatency: this.workers.length ? 0 : 0 });
+    }, { processed: 0, failed: 0, retried: 0, skipped: 0, avgLatency: 0, currentLoad: 0 });
+  }
+
+  get activeWorkers() {
+    return this.workers.length;
   }
 }

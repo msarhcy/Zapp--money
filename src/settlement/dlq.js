@@ -1,4 +1,5 @@
 import { db } from "../db/index.js";
+import { settleTransaction } from "../core/moneyEngine.js";
 
 const CREATE_DLQ_SQL = `
 CREATE TABLE IF NOT EXISTS settlement_dlq (
@@ -15,9 +16,7 @@ CREATE TABLE IF NOT EXISTS settlement_dlq (
 CREATE INDEX IF NOT EXISTS idx_settlement_dlq_txid ON settlement_dlq (transaction_id);
 `;
 
-export async function ensureSettlementDlqSchema(executor = db) {
-  await executor.query(CREATE_DLQ_SQL);
-}
+export async function ensureSettlementDlqSchema(executor = db) { await executor.query(CREATE_DLQ_SQL); }
 
 export async function writeSettlementDlq({ settlementId = null, transactionId, payload = {}, failureReason, retryCount = 0, workerId = null, lastStatus = null }, executor = db) {
   await ensureSettlementDlqSchema(executor);
@@ -26,4 +25,18 @@ export async function writeSettlementDlq({ settlementId = null, transactionId, p
      VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7)`,
     [settlementId, transactionId, JSON.stringify(payload || {}), failureReason, retryCount, workerId, lastStatus]
   );
+}
+
+export async function getDLQJobs(limit = 100, executor = db) {
+  await ensureSettlementDlqSchema(executor);
+  const { rows } = await executor.query("SELECT * FROM settlement_dlq ORDER BY failed_at DESC LIMIT $1", [limit]);
+  return rows;
+}
+
+export async function replayDLQ(jobId, executor = db) {
+  await ensureSettlementDlqSchema(executor);
+  const { rows } = await executor.query("SELECT * FROM settlement_dlq WHERE id = $1 LIMIT 1", [jobId]);
+  if (!rows.length) throw new Error("DLQ_JOB_NOT_FOUND");
+  const job = rows[0];
+  return settleTransaction(job.transaction_id);
 }
