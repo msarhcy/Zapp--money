@@ -11,6 +11,7 @@ import { observabilityStream } from "../observability/eventTelemetry.js";
 import { createCircuitBreaker } from "../resilience/circuitBreaker.js";
 import { globalFailureController } from "../resilience/failureController.js";
 import { executeFinancialOperation } from "../finance/financialConsistencyLayer.js";
+import { evaluatePolicy } from "../controlPlane/policyEngine.js";
 
 const settlementBreaker = createCircuitBreaker({ name: "settlement-service", zone: "SETTLEMENT_ZONE", failureThreshold: 0.2, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
 const ledgerBreaker = createCircuitBreaker({ name: "ledger-service", zone: "LEDGER_ZONE", failureThreshold: 0.15, successThreshold: 2, timeoutMs: 5000, halfOpenMaxCalls: 2 });
@@ -80,6 +81,8 @@ export async function claimSettlementJob({ workerId, now = new Date() }, executo
 
 export async function processSettlementJob(job, { workerId, maxRetries = 5 } = {}) {
   if (!globalFailureController.isWriteAllowed()) throw new Error("GLOBAL_WRITE_BLOCKED");
+  const policy = evaluatePolicy("SETTLEMENT_EXECUTE", { ledgerImbalance: false, systemMode: "NORMAL" });
+  if (!policy.allowed) throw new Error(policy.reason);
   const startedAt = Date.now();
   const context = {
     transactionId: job.transaction_id,

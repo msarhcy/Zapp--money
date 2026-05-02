@@ -4,6 +4,7 @@ import { runWithTrace, createTraceContext } from "../observability/tracing.js";
 import { createProposal } from "./proposalManager.js";
 import { QuorumTracker } from "./quorumTracker.js";
 import { ByzantineDetector } from "./byzantineDetector.js";
+import { evaluatePolicy } from "../controlPlane/policyEngine.js";
 
 export class ConsensusEngine {
   constructor({ regions = ["us-east","eu-west","af-south"], network, replayEngine, financialLayer }) {
@@ -19,6 +20,8 @@ export class ConsensusEngine {
   async startConsensus(transaction) {
     const trace = createTraceContext({ transactionId: transaction.transactionId });
     return runWithTrace(trace, async () => {
+      const pol = evaluatePolicy("CONSENSUS_START", { splitBrain: false, systemMode: "NORMAL" });
+      if (!pol.allowed) return { decision: "REJECT", reason: pol.reason, votes: [] };
       const start = Date.now();
       metrics.inc("consensus_started_total");
       metrics.set("consensus_quorum_size", Math.floor(this.regions.length / 2) + 1);

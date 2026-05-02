@@ -8,6 +8,7 @@ import { processSettlementJob } from "../settlement/settlementProcessor.js";
 import { systemGovernor } from "../governance/systemGovernor.js";
 import { systemState } from "../governance/systemState.js";
 import { circuitBreaker } from "../brain/circuitBreaker.js";
+import { evaluatePolicy } from "../controlPlane/policyEngine.js";
 
 const MODES = Object.freeze({ SAFE_REPLAY: "SAFE_REPLAY", DRY_RUN: "DRY_RUN", FORCE_REPLAY: "FORCE_REPLAY" });
 
@@ -77,6 +78,12 @@ export class SettlementReplayEngine {
         metrics.inc("replay_skipped");
         eventBus.emit("REPLAY_SKIPPED", { transactionId, traceId, reason: "FRAUD_BLOCKED" });
         return { skipped: true, reason: "FRAUD_BLOCKED" };
+      }
+
+      const replayPolicy = evaluatePolicy("REPLAY_COMMIT", { systemMode: "NORMAL" });
+      if (!replayPolicy.allowed && mode !== MODES.DRY_RUN) {
+        metrics.inc("replay_skipped");
+        return { skipped: true, reason: replayPolicy.reason };
       }
 
       if (mode === MODES.DRY_RUN) {
