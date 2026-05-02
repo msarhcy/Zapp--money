@@ -64,13 +64,20 @@ export function useSendInternational() {
       destinationCurrency: string;
       corridorId: string;
     }) => {
-      const { data, error } = await supabase.rpc("process_international_transfer", {
-        p_recipient: params.recipient,
-        p_source_amount: params.sourceAmount,
-        p_destination_currency: params.destinationCurrency,
-        p_corridor_id: params.corridorId,
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/v1/transactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fromAccountId: user?.id,
+          toAccountId: params.recipient,
+          amount: params.sourceAmount,
+          currency: params.destinationCurrency,
+          type: "international_transfer",
+          corridorId: params.corridorId,
+        }),
       });
-      if (error) throw error;
+      const data = await response.json();
+      if (!response.ok || data?.success === false) throw new Error(data?.error || "TRANSFER_FAILED");
       return data;
     },
     onSuccess: () => {
