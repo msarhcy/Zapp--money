@@ -12,13 +12,17 @@ export const GOVERNANCE_MODE = {
   READ_ONLY: "READ_ONLY",
 };
 
-let currentMode = GOVERNANCE_MODE.STRICT;
+/* =========================================================
+   MODE RESOLUTION (SINGLE SOURCE OF TRUTH)
+========================================================= */
+function getCurrentMode() {
+  return systemState.getMode?.() || GOVERNANCE_MODE.STRICT;
+}
 
 /* =========================================================
    SET MODE
 ========================================================= */
 export function setGovernanceMode(mode) {
-  currentMode = mode;
   systemState.setMode?.(mode);
 }
 
@@ -26,7 +30,7 @@ export function setGovernanceMode(mode) {
    GET MODE
 ========================================================= */
 export function getGovernanceMode() {
-  return currentMode;
+  return getCurrentMode();
 }
 
 /* =========================================================
@@ -44,10 +48,12 @@ function dayKey() {
 }
 
 function reject(reason, ctx = {}) {
+  const mode = getCurrentMode();
+
   eventBus.emit(EVENT_TYPES.GOVERNANCE_VIOLATION, {
     reason,
     ...ctx,
-    mode: currentMode,
+    mode,
   });
 
   return { ok: false, reason };
@@ -58,17 +64,22 @@ function reject(reason, ctx = {}) {
 ========================================================= */
 export const systemGovernor = {
   canExecute({ amount = 0, risk = 0, type = "generic" } = {}) {
+    const mode = getCurrentMode();
+
+    /* 🔴 HARD BLOCK MODES */
     if (
-      currentMode === GOVERNANCE_MODE.FREEZE_ALL ||
-      currentMode === GOVERNANCE_MODE.READ_ONLY
+      mode === GOVERNANCE_MODE.FREEZE_ALL ||
+      mode === GOVERNANCE_MODE.READ_ONLY
     ) {
       return reject("MODE_BLOCK", { type, amount });
     }
 
+    /* 🔴 RISK LIMIT */
     if (Number(risk) > MAX_RISK_SCORE) {
       return reject("RISK_LIMIT", { type, risk });
     }
 
+    /* 🔴 DAILY VOLUME LIMIT */
     const key = dayKey();
     const volume = totals.get(key) || 0;
 
@@ -76,6 +87,7 @@ export const systemGovernor = {
       return reject("DAILY_VOLUME_LIMIT", { type, amount });
     }
 
+    /* 🔴 LIQUIDITY DRAIN LIMIT */
     if (String(type).includes("liquidity")) {
       const drain = liquidityDrain.get(key) || 0;
 
